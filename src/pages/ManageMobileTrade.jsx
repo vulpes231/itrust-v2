@@ -36,12 +36,12 @@ const ManageMobileTrade = ({ onClose, trade }) => {
   return (
     <div
       ref={dropdownRef}
-      className={`position-absolute border rounded-2 shadow p-3 ${layoutMode === "dark" ? "bg-body" : "bg-white"}`}
+      className={`position-absolute border rounded-2 shadow p-2 ${layoutMode === "dark" ? "bg-body" : "bg-white"}`}
       style={{
         top: "50%",
         right: 0,
         zIndex: 100000,
-        minWidth: "150px",
+        minWidth: "120px",
       }}
     >
       <div className="d-flex flex-column gap-2">

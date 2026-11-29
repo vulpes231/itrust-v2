@@ -114,7 +114,7 @@ const MobileTrade = ({ trades }) => {
                           }}
                           className="fw-normal text-capitalize"
                         >
-                          {trade.wallet.name}
+                          {trade.wallet.slug}
                         </span>
                       </p>
 
@@ -125,47 +125,48 @@ const MobileTrade = ({ trades }) => {
                       </span>
                     </div>
 
-                    <div className="flex-shrink-0 text-end">
-                      <span className="fs-15 fw-medium mb-0 d-flex align-items-center">
-                        <CurrencySign />
-                        {numeral(Number(trade?.execution?.amount) || 0).format(
-                          "0,0.00",
-                        )}
-                      </span>
-
-                      <span
-                        className={`${
-                          safeValue < 0 ? "text-danger" : "text-success"
-                        } d-flex align-items-center`}
-                      >
-                        {safeValue < 0 ? "-" : ""}
-                        <CurrencySign />
-                        {numeral(Math.abs(safeValue)).format("0,0.00")}
-                      </span>
-                    </div>
-
-                    {displayTradeMenu && (
-                      <div className="position-relative">
-                        <button
-                          onClick={() =>
-                            setShowTradeMenu(
-                              showTradeMenu === trade._id ? "" : trade._id,
-                            )
-                          }
-                          type="button"
-                          className="bg-transparent border-0"
+                    <div className="d-flex align-items-start gap-2">
+                      <div className="d-flex flex-column align-items-end">
+                        <div
+                          className={`fs-15 fw-medium mb-0 d-flex align-items-center  `}
                         >
-                          <FaEllipsisVertical />
-                        </button>
-
-                        {showTradeMenu === trade._id && (
-                          <ManageMobileTrade
-                            trade={trade}
-                            onClose={() => setShowTradeMenu("")}
-                          />
+                          <CurrencySign />
+                          {trade.execution.amount
+                            ? numeral(trade.execution.amount).format("0,0.00")
+                            : numeral(0).format("0,0.00")}
+                        </div>
+                        <div
+                          className={`${
+                            safeValue < 0 ? "text-danger" : "text-success"
+                          } d-flex align-items-center`}
+                        >
+                          {safeValue < 0 ? "-" : ""}
+                          <CurrencySign />
+                          {numeral(Math.abs(safeValue)).format("0,0.00")}
+                        </div>
+                      </div>
+                      <div style={{ width: "30px" }}>
+                        {displayTradeMenu && (
+                          <div className="position-relative">
+                            <button
+                              onClick={() => setShowTradeMenu(trade._id)}
+                              // style={{ border: "none" }}
+                              type="button"
+                              className="bg-transparent border-0"
+                            >
+                              {" "}
+                              <FaEllipsisVertical />
+                            </button>
+                            {showTradeMenu === trade._id && (
+                              <ManageMobileTrade
+                                trade={trade}
+                                onClose={() => setShowTradeMenu("")}
+                              />
+                            )}
+                          </div>
                         )}
                       </div>
-                    )}
+                    </div>
                   </div>
                 );
               })

@@ -17,6 +17,7 @@ import Barcode from "./Barcode";
 import { useNavigate } from "react-router-dom";
 import numeral from "numeral";
 import CurrencySign from "../CurrencySign";
+import { LuCopyCheck } from "react-icons/lu";
 
 const methods = [
   { id: "btc", label: "Bitcoin", network: "BTC", img: btc, symbol: "BTC" },
@@ -300,10 +301,10 @@ const Crypto = ({ settings, user }) => {
                 Address
               </Label>
 
-              <div className="d-flex align-items-center gap-2">
+              <div className="position-relative">
                 <Input
                   type="text"
-                  className="form-control fs-14"
+                  className={` form-control fs-14 pe-5`}
                   id="address"
                   value={
                     getUserAddress(
@@ -332,16 +333,14 @@ const Crypto = ({ settings, user }) => {
                         ),
                     )
                   }
-                  className="d-flex align-items-center gap-1 bg-transparent border-0 flex-shrink-0"
+                  className="position-absolute top-50 end-0 translate-middle-y border-0 bg-white d-flex align-items-center justify-content-center rounded me-2 p-1"
+                  style={{ zIndex: 2 }}
                 >
-                  <span
-                    className={`${
-                      copied ? "text-success" : "text-muted"
-                    } fw-light fs-11`}
-                  >
-                    {copied ? "Copied" : "Copy"}
-                  </span>
-                  <PiCopyLight className="text-muted" />
+                  {copied ? (
+                    <LuCopyCheck className={"text-success"} />
+                  ) : (
+                    <PiCopyLight className={"text-muted"} size={18} />
+                  )}
                 </button>
               </div>
             </div>

@@ -65,8 +65,7 @@ const Statistics = ({
         break;
 
       case "ALL":
-        date.setFullYear(date.getFullYear() - 1);
-        break;
+        return null;
       default:
         return null;
     }
@@ -76,8 +75,9 @@ const Statistics = ({
 
   const { filteredData, yAxisMin, yAxisMax } = React.useMemo(() => {
     const rangeStart = getRangeStart(range);
-    const now = new Date();
-    const nowTime = now.getTime();
+    const nowTime = Date.now();
+
+    const currentBalance = Math.max(0, Number(currentNetWorth) || 0);
 
     let data = [...(chartData || [])]
       .map((item) => ({
@@ -85,77 +85,91 @@ const Statistics = ({
         y: Math.max(0, Number(item.y) || 0),
         reason: item.reason,
       }))
+      .filter((item) => Number.isFinite(item.x))
       .sort((a, b) => a.x - b.x);
 
+    // Filter selected timeframe
     if (rangeStart) {
       data = data.filter(
         (item) => item.x >= rangeStart.getTime() && item.x <= nowTime,
       );
     }
 
-    let minY = 0;
-    let maxY = 0;
+    // Always end the chart at the actual current net worth
+    const finalData = [...data];
 
-    if (data.length > 0) {
-      minY = data.reduce((min, point) => Math.min(min, point.y), Infinity);
-      maxY = data.reduce((max, point) => Math.max(max, point.y), 0);
+    if (finalData.length > 0) {
+      finalData.push({
+        x: nowTime,
+        y: currentBalance,
+        reason: "current",
+      });
+    } else {
+      finalData.push({
+        x: nowTime,
+        y: currentBalance,
+        reason: "current",
+      });
     }
 
-    // Carry forward last value
-    const finalData = [{ x: rangeStart?.getTime() ?? nowTime, y: 0 }, ...data];
-    if (data.length > 0) {
-      const lastValue = data[data.length - 1].y;
-      finalData.push({ x: nowTime, y: lastValue });
-    }
+    // Calculate axis bounds using ALL displayed points
+    const values = finalData.map((item) => item.y);
 
-    // Minimum span
+    let minY = Math.min(...values);
+    let maxY = Math.max(...values);
+
     const rangeSpan = maxY - minY;
+
+    // Minimum visible range
     if (rangeSpan < 100) {
       const center = (minY + maxY) / 2;
-      minY = Math.max(0, Math.floor(center - 50));
-      maxY = Math.ceil(center + 50);
+
+      minY = Math.max(0, center - 50);
+      maxY = center + 50;
     }
 
     // Smart step
+    const span = maxY - minY;
+
     const getNiceStep = (span) => {
       if (span <= 200) return 50;
       if (span <= 600) return 100;
       if (span <= 2000) return 250;
       if (span <= 5000) return 500;
-      return 1000;
+      if (span <= 10000) return 1000;
+      return Math.pow(10, Math.floor(Math.log10(span)) - 1);
     };
 
-    const step = getNiceStep(rangeSpan);
+    const step = getNiceStep(span);
 
     minY = Math.floor(minY / step) * step;
     maxY = Math.ceil(maxY / step) * step;
 
-    // Prefer exact max when possible
-    const actualMax = data.length > 0 ? data[data.length - 1].y : 0;
-    if (maxY > actualMax && maxY - actualMax > step * 0.4) {
-      maxY = actualMax;
-    }
-
-    if (maxY - minY < 100) {
-      maxY = minY + 100;
-    }
-
-    // === ADD PADDING ===
-    const paddingBottom = Math.max(50, (maxY - minY) * 0.05); // 5% or min 50
-    const paddingTop = (maxY - minY) * 0.08; // 8% on top
+    // Axis padding
+    const paddingBottom = Math.max(50, (maxY - minY) * 0.05);
+    const paddingTop = (maxY - minY) * 0.08;
 
     const finalMin = Math.max(
       0,
       Math.floor((minY - paddingBottom) / step) * step,
     );
-    const finalMax = Math.ceil((maxY + paddingTop) / step) * step;
+
+    const finalMax = Math.max(currentBalance, 1);
 
     return {
       filteredData: finalData,
       yAxisMin: finalMin,
       yAxisMax: finalMax,
     };
-  }, [chartData, range]);
+
+    // const finalMax = Math.ceil((maxY + paddingTop) / step) * step;
+
+    // return {
+    //   filteredData: finalData,
+    //   yAxisMin: finalMin,
+    //   yAxisMax: Math.max(finalMax, currentBalance),
+    // };
+  }, [chartData, range, currentNetWorth]);
 
   const series = React.useMemo(
     () => [
@@ -323,9 +337,24 @@ const Statistics = ({
         forceNiceScale: false,
         labels: {
           formatter: (value) => {
-            if (value >= 1000000) return `$${(value / 1000000).toFixed(1)}M`;
-            if (value >= 1000) return `$${(value / 1000).toFixed(1)}K`;
-            return `$${Math.round(value)}`;
+            if (Math.abs(value - yAxisMax) < 0.01) {
+              return `$${yAxisMax.toLocaleString("en-US", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}`;
+            }
+
+            if (value >= 1000000) {
+              return `$${(value / 1000000).toFixed(1)}M`;
+            }
+
+            if (value >= 1000) {
+              return `$${(value / 1000).toFixed(1)}K`;
+            }
+
+            return `$${value.toLocaleString("en-US", {
+              maximumFractionDigits: 2,
+            })}`;
           },
           style: { fontSize: "12px" },
         },

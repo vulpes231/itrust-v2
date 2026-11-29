@@ -80,7 +80,7 @@ const PendingDropDown = ({ id, isCodeSubmitted, type }) => {
             <button
               type="button"
               onClick={handleSubmit}
-              className="fs-12 fw-bold px-1 bg-transparent border-0"
+              className="fs-12 fw-bold px-1 bg-transparent border-0 text-body"
               disabled={mutation.isPending}
             >
               Cancel
