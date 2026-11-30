@@ -36,15 +36,15 @@ const PortfolioStatistics = ({
   const getTickAmount = (range) => {
     switch (range) {
       case "1D":
-        return 24; // ~hourly
+        return 24;
       case "1W":
-        return 8; // daily-ish for a week
+        return 8;
       case "1M":
-        return 15; // daily for a month
+        return 15;
       case "1Y":
-        return 12; // monthly
+        return 12;
       case "ALL":
-        return 12; // monthly
+        return 12;
       default:
         return undefined;
     }
@@ -76,8 +76,7 @@ const PortfolioStatistics = ({
         break;
 
       case "ALL":
-        date.setFullYear(date.getFullYear() - 1);
-        break;
+        return null;
       default:
         return null;
     }
@@ -87,86 +86,86 @@ const PortfolioStatistics = ({
 
   const { filteredData, yAxisMin, yAxisMax } = React.useMemo(() => {
     const rangeStart = getRangeStart(range);
-    const now = new Date();
-    const nowTime = now.getTime();
+    const nowTime = Date.now();
 
-    let data = [...(chartData || [])]
+    const currentBalance = Math.max(0, Number(currentNetWorth) || 0);
+
+    let data = (chartData || [])
       .map((item) => ({
         x: new Date(item.x).getTime(),
-        y: Math.max(0, Number(item.y) || 0),
+        y: Number(item.y),
         reason: item.reason,
       }))
+      .filter(
+        (item) =>
+          Number.isFinite(item.x) &&
+          Number.isFinite(item.y) &&
+          item.y >= 0 &&
+          item.x <= nowTime &&
+          (!rangeStart || item.x >= rangeStart.getTime()),
+      )
       .sort((a, b) => a.x - b.x);
 
-    if (rangeStart) {
-      data = data.filter(
-        (item) => item.x >= rangeStart.getTime() && item.x <= nowTime,
+    // Remove duplicate timestamps.
+    const uniqueData = Array.from(
+      new Map(data.map((item) => [item.x, item])).values(),
+    );
+
+    // Add the actual current net worth as the final point.
+    const lastPoint = uniqueData[uniqueData.length - 1];
+
+    if (lastPoint && lastPoint.x === nowTime) {
+      lastPoint.y = currentBalance;
+      lastPoint.reason = "current";
+    } else {
+      uniqueData.push({
+        x: nowTime,
+        y: currentBalance,
+        reason: "current",
+      });
+    }
+
+    const values = uniqueData.map((item) => item.y);
+
+    const minValue = Math.min(...values);
+    const maxValue = Math.max(...values);
+
+    const span = maxValue - minValue;
+
+    // Give the chart some breathing room.
+    const padding = Math.max(span * 0.12, maxValue * 0.02, 10);
+
+    const rawMin = Math.max(0, minValue - padding);
+    const rawMax = maxValue + padding;
+
+    // Calculate a readable axis interval.
+    const getNiceStep = (value) => {
+      const roughStep = value / 4;
+      const magnitude = Math.pow(
+        10,
+        Math.floor(Math.log10(Math.max(roughStep, 1))),
       );
-    }
 
-    let minY = 0;
-    let maxY = 0;
+      const normalized = roughStep / magnitude;
 
-    if (data.length > 0) {
-      minY = data.reduce((min, point) => Math.min(min, point.y), Infinity);
-      maxY = data.reduce((max, point) => Math.max(max, point.y), 0);
-    }
+      const nice =
+        normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10;
 
-    // Carry forward last value
-    const finalData = [{ x: rangeStart?.getTime() ?? nowTime, y: 0 }, ...data];
-    if (data.length > 0) {
-      const lastValue = data[data.length - 1].y;
-      finalData.push({ x: nowTime, y: lastValue });
-    }
-
-    // Minimum span
-    const rangeSpan = maxY - minY;
-    if (rangeSpan < 100) {
-      const center = (minY + maxY) / 2;
-      minY = Math.max(0, Math.floor(center - 50));
-      maxY = Math.ceil(center + 50);
-    }
-
-    // Smart step
-    const getNiceStep = (span) => {
-      if (span <= 200) return 50;
-      if (span <= 600) return 100;
-      if (span <= 2000) return 250;
-      if (span <= 5000) return 500;
-      return 1000;
+      return nice * magnitude;
     };
 
-    const step = getNiceStep(rangeSpan);
+    const step = getNiceStep(rawMax - rawMin);
 
-    minY = Math.floor(minY / step) * step;
-    maxY = Math.ceil(maxY / step) * step;
+    const finalMin = Math.max(0, Math.floor(rawMin / step) * step);
 
-    // Prefer exact max when possible
-    const actualMax = data.length > 0 ? data[data.length - 1].y : 0;
-    if (maxY > actualMax && maxY - actualMax > step * 0.4) {
-      maxY = actualMax;
-    }
-
-    if (maxY - minY < 100) {
-      maxY = minY + 100;
-    }
-
-    // === ADD PADDING ===
-    const paddingBottom = Math.max(50, (maxY - minY) * 0.05); // 5% or min 50
-    const paddingTop = (maxY - minY) * 0.08; // 8% on top
-
-    const finalMin = Math.max(
-      0,
-      Math.floor((minY - paddingBottom) / step) * step,
-    );
-    const finalMax = Math.ceil((maxY + paddingTop) / step) * step;
+    const finalMax = Math.ceil(rawMax / step) * step;
 
     return {
-      filteredData: finalData,
+      filteredData: uniqueData,
       yAxisMin: finalMin,
-      yAxisMax: finalMax,
+      yAxisMax: Math.max(finalMax, currentBalance),
     };
-  }, [chartData, range]);
+  }, [chartData, range, currentNetWorth]);
 
   const series = React.useMemo(
     () => [
@@ -195,7 +194,7 @@ const PortfolioStatistics = ({
         },
         toolbar: {
           show: true,
-          tools: { zoom: true, zoomin: true, zoomout: true, reset: true },
+          // tools: { zoom: true, zoomin: true, zoomout: true, reset: true },
         },
       },
       responsive: [
@@ -233,32 +232,46 @@ const PortfolioStatistics = ({
         type: "gradient",
         gradient: {
           shadeIntensity: 1,
-          opacityFrom: 0.45,
-          opacityTo: 0.05,
-          stops: [0, 90],
+          opacityFrom: 0.5,
+          opacityTo: 0.1,
+          stops: [0, 90, 100],
         },
         colors: ["#5162be"],
       },
 
+      markers: {
+        size: 0,
+        hover: {
+          size: 5,
+        },
+      },
+
       stroke: {
-        curve: "stepline",
-        width: 3,
+        curve: "smooth",
+        width: 2,
+        lineCap: "round",
         colors: ["#5162be"],
       },
 
       grid: {
         show: true,
+        borderColor: "#e9ecef",
+        strokeDashArray: 0,
         xaxis: {
-          lines: { show: false },
+          lines: {
+            show: false,
+          },
         },
         yaxis: {
-          lines: { show: true },
+          lines: {
+            show: true,
+          },
         },
       },
-      markers: {
-        size: 0,
-        hover: { size: 6 },
-      },
+      // markers: {
+      //   size: 0,
+      //   hover: { size: 6 },
+      // },
 
       xaxis: {
         type: "datetime",
@@ -329,15 +342,28 @@ const PortfolioStatistics = ({
       yaxis: {
         min: yAxisMin,
         max: yAxisMax,
-        tickAmount: 2, //range === "1D" ? 2 : range === "1W" ? 3 : 2
+        tickAmount: 4,
         forceNiceScale: false,
+        decimalsInFloat: 2,
+
         labels: {
           formatter: (value) => {
-            if (value >= 1000000) return `$${(value / 1000000).toFixed(1)}M`;
-            if (value >= 1000) return `$${(value / 1000).toFixed(1)}K`;
-            return `$${Math.round(value)}`;
+            if (value >= 1000000) {
+              return `$${(value / 1000000).toFixed(1)}M`;
+            }
+
+            if (value >= 1000) {
+              return `$${(value / 1000).toFixed(1)}K`;
+            }
+
+            return `$${value.toLocaleString("en-US", {
+              maximumFractionDigits: 2,
+            })}`;
           },
-          style: { fontSize: "12px" },
+
+          style: {
+            fontSize: "12px",
+          },
         },
       },
 

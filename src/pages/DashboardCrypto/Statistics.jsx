@@ -22,6 +22,14 @@ const Statistics = ({
     queryKey: ["chart", range],
   });
 
+  // console.table(
+  //   chartData?.map((item) => ({
+  //     date: new Date(item.x).toLocaleString(),
+  //     value: item.y,
+  //     reason: item.reason,
+  //   })),
+  // );
+
   const getTickAmount = (range) => {
     switch (range) {
       case "1D":
@@ -79,96 +87,81 @@ const Statistics = ({
 
     const currentBalance = Math.max(0, Number(currentNetWorth) || 0);
 
-    let data = [...(chartData || [])]
+    let data = (chartData || [])
       .map((item) => ({
         x: new Date(item.x).getTime(),
-        y: Math.max(0, Number(item.y) || 0),
+        y: Number(item.y),
         reason: item.reason,
       }))
-      .filter((item) => Number.isFinite(item.x))
+      .filter(
+        (item) =>
+          Number.isFinite(item.x) &&
+          Number.isFinite(item.y) &&
+          item.y >= 0 &&
+          item.x <= nowTime &&
+          (!rangeStart || item.x >= rangeStart.getTime()),
+      )
       .sort((a, b) => a.x - b.x);
 
-    // Filter selected timeframe
-    if (rangeStart) {
-      data = data.filter(
-        (item) => item.x >= rangeStart.getTime() && item.x <= nowTime,
-      );
-    }
-
-    // Always end the chart at the actual current net worth
-    const finalData = [...data];
-
-    if (finalData.length > 0) {
-      finalData.push({
-        x: nowTime,
-        y: currentBalance,
-        reason: "current",
-      });
-    } else {
-      finalData.push({
-        x: nowTime,
-        y: currentBalance,
-        reason: "current",
-      });
-    }
-
-    // Calculate axis bounds using ALL displayed points
-    const values = finalData.map((item) => item.y);
-
-    let minY = Math.min(...values);
-    let maxY = Math.max(...values);
-
-    const rangeSpan = maxY - minY;
-
-    // Minimum visible range
-    if (rangeSpan < 100) {
-      const center = (minY + maxY) / 2;
-
-      minY = Math.max(0, center - 50);
-      maxY = center + 50;
-    }
-
-    // Smart step
-    const span = maxY - minY;
-
-    const getNiceStep = (span) => {
-      if (span <= 200) return 50;
-      if (span <= 600) return 100;
-      if (span <= 2000) return 250;
-      if (span <= 5000) return 500;
-      if (span <= 10000) return 1000;
-      return Math.pow(10, Math.floor(Math.log10(span)) - 1);
-    };
-
-    const step = getNiceStep(span);
-
-    minY = Math.floor(minY / step) * step;
-    maxY = Math.ceil(maxY / step) * step;
-
-    // Axis padding
-    const paddingBottom = Math.max(50, (maxY - minY) * 0.05);
-    const paddingTop = (maxY - minY) * 0.08;
-
-    const finalMin = Math.max(
-      0,
-      Math.floor((minY - paddingBottom) / step) * step,
+    // Remove duplicate timestamps.
+    const uniqueData = Array.from(
+      new Map(data.map((item) => [item.x, item])).values(),
     );
 
-    const finalMax = Math.max(currentBalance, 1);
+    // Add the actual current net worth as the final point.
+    const lastPoint = uniqueData[uniqueData.length - 1];
 
-    return {
-      filteredData: finalData,
-      yAxisMin: finalMin,
-      yAxisMax: finalMax,
+    if (lastPoint && lastPoint.x === nowTime) {
+      lastPoint.y = currentBalance;
+      lastPoint.reason = "current";
+    } else {
+      uniqueData.push({
+        x: nowTime,
+        y: currentBalance,
+        reason: "current",
+      });
+    }
+
+    const values = uniqueData.map((item) => item.y);
+
+    const minValue = Math.min(...values);
+    const maxValue = Math.max(...values);
+
+    const span = maxValue - minValue;
+
+    // Give the chart some breathing room.
+    const padding = Math.max(span * 0.12, maxValue * 0.02, 10);
+
+    const rawMin = Math.max(0, minValue - padding);
+    const rawMax = maxValue + padding;
+
+    // Calculate a readable axis interval.
+    const getNiceStep = (value) => {
+      const roughStep = value / 4;
+      const magnitude = Math.pow(
+        10,
+        Math.floor(Math.log10(Math.max(roughStep, 1))),
+      );
+
+      const normalized = roughStep / magnitude;
+
+      const nice =
+        normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10;
+
+      return nice * magnitude;
     };
 
-    // const finalMax = Math.ceil((maxY + paddingTop) / step) * step;
+    const step = getNiceStep(rawMax - rawMin);
 
-    // return {
-    //   filteredData: finalData,
-    //   yAxisMin: finalMin,
-    //   yAxisMax: Math.max(finalMax, currentBalance),
-    // };
+    const finalMin = Math.max(0, Math.floor(rawMin / step) * step);
+
+    const finalMax = Math.ceil(rawMax / step) * step;
+
+    return {
+      filteredData: uniqueData,
+      yAxisMin: finalMin,
+      yAxisMax: Math.max(finalMax, currentBalance),
+    };
   }, [chartData, range, currentNetWorth]);
 
   const series = React.useMemo(
@@ -236,11 +229,18 @@ const Statistics = ({
         type: "gradient",
         gradient: {
           shadeIntensity: 1,
-          opacityFrom: 0.35,
-          opacityTo: 0.05,
-          stops: [0, 90],
+          opacityFrom: 0.5,
+          opacityTo: 0.1,
+          stops: [0, 90, 100],
         },
         colors: ["#5162be"],
+      },
+
+      markers: {
+        size: 0,
+        hover: {
+          size: 5,
+        },
       },
 
       stroke: {
@@ -252,17 +252,23 @@ const Statistics = ({
 
       grid: {
         show: true,
+        borderColor: "#e9ecef",
+        strokeDashArray: 0,
         xaxis: {
-          lines: { show: false },
+          lines: {
+            show: false,
+          },
         },
         yaxis: {
-          lines: { show: true },
+          lines: {
+            show: true,
+          },
         },
       },
-      markers: {
-        size: 0,
-        hover: { size: 6 },
-      },
+      // markers: {
+      //   size: 0,
+      //   hover: { size: 6 },
+      // },
 
       xaxis: {
         type: "datetime",
@@ -333,17 +339,12 @@ const Statistics = ({
       yaxis: {
         min: yAxisMin,
         max: yAxisMax,
-        tickAmount: 2,
+        tickAmount: 4,
         forceNiceScale: false,
+        decimalsInFloat: 2,
+
         labels: {
           formatter: (value) => {
-            if (Math.abs(value - yAxisMax) < 0.01) {
-              return `$${yAxisMax.toLocaleString("en-US", {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}`;
-            }
-
             if (value >= 1000000) {
               return `$${(value / 1000000).toFixed(1)}M`;
             }
@@ -356,7 +357,10 @@ const Statistics = ({
               maximumFractionDigits: 2,
             })}`;
           },
-          style: { fontSize: "12px" },
+
+          style: {
+            fontSize: "12px",
+          },
         },
       },
 
