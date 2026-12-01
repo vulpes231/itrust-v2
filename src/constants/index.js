@@ -1,8 +1,9 @@
+import axios from "axios";
 import { auto, broke, cash } from "../assets";
 
-function getAccessToken() {
-  return sessionStorage.getItem("token") || null;
-}
+const getAccessToken = () => {
+  return localStorage.getItem("token") || sessionStorage.getItem("token");
+};
 
 const liveUrl = "https://trustserver.cloud";
 const devUrl = "http://localhost:5000";
@@ -200,6 +201,49 @@ const getTotalProfit = (wallet, walletData) => {
   return 0;
 };
 
+const clearSavedInfo = () => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("user");
+  localStorage.removeItem("refreshToken");
+  localStorage.removeItem("sessionExpiresAt");
+
+  sessionStorage.removeItem("token");
+  sessionStorage.removeItem("user");
+  sessionStorage.removeItem("refreshToken");
+  sessionStorage.removeItem("sessionExpiresAt");
+  return true;
+};
+
+export const logout = () => {
+  ["token", "user", "sessionExpiresAt", "lastLogin", "loginType"].forEach(
+    (key) => {
+      localStorage.removeItem(key);
+      sessionStorage.removeItem(key);
+    },
+  );
+
+  window.location.href = "/login";
+};
+
+const validateSession = () => {
+  const storage = localStorage.getItem("token")
+    ? localStorage
+    : sessionStorage.getItem("token")
+      ? sessionStorage
+      : null;
+
+  if (!storage) return false;
+
+  const expiresAt = Number(storage.getItem("sessionExpiresAt"));
+
+  if (!expiresAt || Date.now() >= expiresAt) {
+    clearSavedInfo();
+    return false;
+  }
+
+  return true;
+};
+
 const allowedRoutesIfNotVerified = [
   "/dashboard",
   "/cash",
@@ -219,6 +263,17 @@ const validateFileSize = (file) => {
   }
 
   return true;
+};
+
+const clearAuthSession = () => {
+  const keys = ["token", "user", "sessionExpiresAt", "lastLogin", "loginType"];
+
+  keys.forEach((key) => {
+    localStorage.removeItem(key);
+    sessionStorage.removeItem(key);
+  });
+
+  delete axios.defaults.headers.common.Authorization;
 };
 
 export {
@@ -241,4 +296,7 @@ export {
   getWalletLogoBySlug,
   getSize,
   getBodySize,
+  clearSavedInfo,
+  validateSession,
+  clearAuthSession,
 };

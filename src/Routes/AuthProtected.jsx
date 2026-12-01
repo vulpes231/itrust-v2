@@ -4,85 +4,111 @@ import { setAuthorization } from "../helpers/apiHelper";
 import { useProfile } from "../hooks/userHooks";
 import { useMutation } from "@tanstack/react-query";
 import { logoutUser } from "../services/auth/logout";
+import { validateSession } from "../constants";
 
-const publicRoutes = ["/login", "/twofactor"];
+// const publicRoutes = ["/login", "/twofactor"];
 
-const routesAllowedForIncompleteProfile = [
-  "/contact",
-  "/profile",
-  "/personal",
-  "/twofactor",
-  "/verifyemail",
-];
+// const routesAllowedForIncompleteProfile = [
+//   "/contact",
+//   "/profile",
+//   "/personal",
+//   "/twofactor",
+//   "/verifyemail",
+// ];
 
 const AuthProtected = ({ children }) => {
   const location = useLocation();
   const navigate = useNavigate();
+
   const { userProfile, loading, token } = useProfile();
 
-  const mutation = useMutation({ mutationFn: logoutUser });
+  const [sessionValid, setSessionValid] = useState(() => validateSession());
 
-  const [showBlockToast, setShowBlockToast] = useState(false);
-
-  const userLoginType = JSON.parse(localStorage.getItem("loginType"));
+  const userLoginType = JSON.parse(
+    localStorage.getItem("loginType") ||
+      sessionStorage.getItem("loginType") ||
+      "null",
+  );
 
   const isSuperUser = userLoginType === "superuser";
 
-  // console.log(userLoginType);
+  const isAuthenticated = !loading && !!token;
 
   const kycStatus = userProfile?.identityVerification?.kycStatus;
   const isProfileComplete = userProfile?.accountStatus?.isProfileComplete;
+
   const twoFaVerified = userProfile?.accountStatus?.twoFaVerified;
   const twoFaActivated = userProfile?.accountStatus?.twoFaActivated;
 
-  const isAuthenticated = !loading && !!token;
-
   const needsTwoFaVerification = twoFaActivated && !twoFaVerified;
   const isOnTwoFaPage = location.pathname === "/twofactor";
+
+  // Validate session on route changes
+  useEffect(() => {
+    const valid = validateSession();
+    setSessionValid(valid);
+  }, [location.pathname]);
+
+  // Validate session periodically while the application is open
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const valid = validateSession();
+
+      if (!valid) {
+        setSessionValid(false);
+        navigate("/login", { replace: true });
+      }
+    }, 30 * 1000);
+
+    return () => clearInterval(interval);
+  }, [navigate]);
+
+  useEffect(() => {
+    if (!loading && token && sessionValid) {
+      setAuthorization(token);
+    }
+  }, [loading, token, sessionValid]);
 
   const shouldRedirectToContact =
     !loading &&
     token &&
     userProfile &&
     !isProfileComplete &&
-    !routesAllowedForIncompleteProfile.includes(location.pathname) &&
+    ![
+      "/contact",
+      "/profile",
+      "/personal",
+      "/twofactor",
+      "/verifyemail",
+    ].includes(location.pathname) &&
     !needsTwoFaVerification;
 
-  useEffect(() => {
-    if (!loading) {
-      if (token && userProfile) {
-        setAuthorization(token);
-      } else if (!token && !publicRoutes.includes(location.pathname)) {
-        navigate("/login", { replace: true });
-      }
-    }
-  }, [loading, token, userProfile, location.pathname, navigate]);
+  if (!sessionValid) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (loading) {
+    return null; // Replace with your loading component if available
+  }
+
+  if (!token) {
+    return <Navigate to="/login" replace />;
+  }
 
   // Two-factor redirects
-  if (
-    !isSuperUser &&
-    !loading &&
-    isAuthenticated &&
-    needsTwoFaVerification &&
-    !isOnTwoFaPage
-  ) {
+  if (!isSuperUser && needsTwoFaVerification && !isOnTwoFaPage) {
     return <Navigate to="/twofactor" replace />;
   }
 
-  if (!loading && isAuthenticated && !needsTwoFaVerification && isOnTwoFaPage) {
+  if (!needsTwoFaVerification && isOnTwoFaPage) {
     return <Navigate to="/dashboard" replace />;
   }
 
-  // Profile incomplete redirect
   if (shouldRedirectToContact) {
     return <Navigate to="/contact" replace />;
   }
 
-  if (!loading && !token) {
-    return <Navigate to="/login" replace />;
-  }
-
-  return <>{children}</>;
+  return children;
 };
 
 const AccessRoute = ({ component: Component, ...rest }) => {
@@ -101,4 +127,18 @@ const AccessRoute = ({ component: Component, ...rest }) => {
   );
 };
 
-export { AuthProtected, AccessRoute };
+const PublicRoute = ({ children }) => {
+  const { loading, token } = useProfile();
+
+  if (loading) return null;
+
+  const hasValidSession = !!token && validateSession();
+
+  if (hasValidSession) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return children;
+};
+
+export { AuthProtected, AccessRoute, PublicRoute };

@@ -1,19 +1,31 @@
 import axios from "axios";
-import { devUrl, getAccessToken, liveUrl } from "../constants";
+import { liveUrl, getAccessToken, devUrl } from "../constants";
 
-axios.defaults.baseURL = liveUrl;
+axios.defaults.baseURL = devUrl;
 
-const token = getAccessToken();
-if (token) axios.defaults.headers.common["Authorization"] = "Bearer " + token;
+axios.defaults.withCredentials = true;
+
+const clearAuthStorage = () => {
+  const authKeys = ["token", "user", "loginType", "sessionExpiresAt"];
+
+  authKeys.forEach((key) => {
+    localStorage.removeItem(key);
+    sessionStorage.removeItem(key);
+  });
+
+  delete axios.defaults.headers.common["Authorization"];
+};
 
 axios.interceptors.request.use(
   (config) => {
     const token = getAccessToken();
 
+    config.headers = config.headers || {};
+
     if (token) {
-      config.headers["Authorization"] = "Bearer " + token;
+      config.headers.Authorization = `Bearer ${token}`;
     } else {
-      delete config.headers["Authorization"];
+      delete config.headers.Authorization;
     }
 
     return config;
@@ -22,90 +34,95 @@ axios.interceptors.request.use(
 );
 
 axios.interceptors.response.use(
-  function (response) {
+  (response) => {
     return response.data ? response.data : response;
   },
-  function (error) {
+  (error) => {
+    const status = error.response?.status;
+    const url = error.config?.url || "";
+
     let message;
 
-    switch (error.response?.status) {
-      case 500:
-        message = error.response.data.message;
-        break;
-      case 401:
-        const isAuthRoute =
-          error.config.url.includes("/login") ||
-          error.config.url.includes("/code/auth");
+    switch (status) {
+      case 401: {
+        const isAuthRoute = ["/signin", "/login", "/code/auth"].some((route) =>
+          url.includes(route),
+        );
 
         if (!isAuthRoute) {
-          sessionStorage.clear();
+          clearAuthStorage();
           window.location.href = "/login";
         }
 
         message = error.response?.data?.message || "Unauthorized";
         break;
+      }
+
       case 403:
-        message = error.response.data?.message || "Forbidden";
-        sessionStorage.clear();
-        window.location.href = "/login";
+        message = error.response?.data?.message || "Forbidden";
         break;
+
       case 404:
-        message = error.response.data?.message || "Not found";
+        message = error.response?.data?.message || "Not found";
         break;
+
+      case 500:
+        message = error.response?.data?.message || "Server error";
+        break;
+
       default:
-        message = error.response?.data?.message || error.message || error;
+        message =
+          error.response?.data?.message ||
+          error.message ||
+          "Something went wrong";
     }
+
     return Promise.reject(message);
   },
 );
 
-/**
- * Sets the default authorization
- * @param {*} token
- */
 const setAuthorization = (token) => {
-  axios.defaults.headers.common["Authorization"] = "Bearer " + token;
+  if (token) {
+    axios.defaults.headers.common["Authorization"] = `Bearer ${token}`;
+  } else {
+    delete axios.defaults.headers.common["Authorization"];
+  }
 };
 
 class APIClient {
-  /**
-   * Fetches data from given url
-   */
   get = (url, params, config = {}) => {
     let queryString = "";
 
     if (params) {
       const searchParams = new URLSearchParams();
+
       Object.entries(params).forEach(([key, value]) => {
         if (value !== undefined && value !== null) {
           searchParams.append(key, value);
         }
       });
+
       queryString = searchParams.toString();
     }
 
     const finalUrl = queryString ? `${url}?${queryString}` : url;
+
     return axios.get(finalUrl, config);
   };
 
-  /**
-   * POST request for JSON data
-   */
   create = (url, data, config = {}) => {
     return axios.post(url, data, {
+      ...config,
       headers: {
         "Content-Type": "application/json",
         ...config.headers,
       },
-      ...config,
     });
   };
 
-  /**
-   * POST request for file upload (multipart/form-data)
-   */
   upload = (url, data, config = {}) => {
     const formData = data instanceof FormData ? data : new FormData();
+
     if (!(data instanceof FormData)) {
       Object.entries(data).forEach(([key, value]) => {
         if (value !== undefined && value !== null) {
@@ -115,39 +132,36 @@ class APIClient {
     }
 
     return axios.post(url, formData, {
+      ...config,
       headers: {
-        "Content-Type": "multipart/form-data",
         ...config.headers,
       },
-      ...config,
     });
   };
 
-  /**
-   * Updates data with PATCH
-   */
   update = (url, data, config = {}) => {
     return axios.patch(url, data, config);
   };
 
-  /**
-   * Updates data with PUT
-   */
   put = (url, data, config = {}) => {
     return axios.put(url, data, config);
   };
 
-  /**
-   * Delete
-   */
   delete = (url, config = {}) => {
     return axios.delete(url, config);
   };
 }
 
 const getLoggedinUser = () => {
-  const user = sessionStorage.getItem("user");
-  return JSON.parse(user);
+  const user = localStorage.getItem("user") || sessionStorage.getItem("user");
+
+  if (!user) return null;
+
+  try {
+    return JSON.parse(user);
+  } catch {
+    return null;
+  }
 };
 
-export { APIClient, setAuthorization, getLoggedinUser };
+export { APIClient, setAuthorization, getLoggedinUser, clearAuthStorage };

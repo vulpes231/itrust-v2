@@ -20,6 +20,7 @@ import { useFormik } from "formik";
 import { loginUser } from "../../services/auth/login";
 import withRouter from "../../components/Common/withRouter";
 import AuthNav from "./AuthNav";
+import { clearSavedInfo } from "../../constants";
 
 const Login = (props) => {
   document.title = "Login - Itrust Investments";
@@ -34,12 +35,11 @@ const Login = (props) => {
       console.log(err);
       setError(err.message);
     },
-    onSuccess: (data) => {
-      console.log(data.user);
-      console.log(data.token);
 
+    onSuccess: (data) => {
       const user = data.user;
       const token = data.token;
+
       const d = new Date();
 
       const loginTime = `Updated ${d.toLocaleDateString(
@@ -50,9 +50,29 @@ const Login = (props) => {
         hour12: true,
       })}`;
 
-      sessionStorage.setItem("token", token);
-      sessionStorage.setItem("user", JSON.stringify(user));
-      sessionStorage.setItem("lastLogin", JSON.stringify(loginTime));
+      clearSavedInfo();
+
+      // Temporary 2FA authentication is not a completed login.
+      if (user?.accountStatus?.twoFaActivated) {
+        sessionStorage.setItem("token", token);
+        sessionStorage.setItem("user", JSON.stringify(user));
+        sessionStorage.setItem("loginType", user.loginType || "user");
+
+        sessionStorage.setItem("email_registered", validation.values.email);
+
+        window.location.href = "/twofactor";
+        return;
+      }
+
+      const storage = rememberMe ? localStorage : sessionStorage;
+
+      const expiresAt = Date.now() + 15 * 60 * 60 * 1000;
+
+      storage.setItem("token", token);
+      storage.setItem("user", JSON.stringify(user));
+      storage.setItem("sessionExpiresAt", String(expiresAt));
+      storage.setItem("lastLogin", JSON.stringify(loginTime));
+
       localStorage.setItem("loginType", JSON.stringify(user?.loginType));
 
       const isSuperUser = user?.loginType === "superuser";
@@ -63,22 +83,17 @@ const Login = (props) => {
           return;
         }
 
-        if (user?.accountStatus) {
-          if (!user.accountStatus.emailVerified) {
-            sessionStorage.setItem("email_registered", validation.values.email);
-            window.location.href = "/verifyemail";
-          } else if (user.accountStatus.banned) {
-            window.location.href = "/appeal";
-          } else if (user.accountStatus.twoFaActivated) {
-            sessionStorage.setItem("email_registered", validation.values.email);
-            window.location.href = "/twofactor";
-          } else if (!user.accountStatus.isProfileComplete) {
-            window.location.href = "/contact";
-          } else {
-            window.location.href = "/dashboard";
-          }
+        if (!user?.accountStatus) return;
+
+        if (!user.accountStatus.emailVerified) {
+          sessionStorage.setItem("email_registered", validation.values.email);
+          window.location.href = "/verifyemail";
+        } else if (user.accountStatus.banned) {
+          window.location.href = "/appeal";
+        } else if (!user.accountStatus.isProfileComplete) {
+          window.location.href = "/contact";
         } else {
-          console.log("No accountStatus found", user);
+          window.location.href = "/dashboard";
         }
       }, 1000);
     },
@@ -102,7 +117,10 @@ const Login = (props) => {
         localStorage.removeItem("rememberedEmail");
       }
 
-      mutation.mutate(values);
+      mutation.mutate({
+        ...values,
+        rememberMe,
+      });
     },
   });
 
