@@ -1,7 +1,7 @@
 import axios from "axios";
 import { liveUrl, getAccessToken, devUrl } from "../constants";
 
-axios.defaults.baseURL = devUrl;
+axios.defaults.baseURL = liveUrl;
 
 axios.defaults.withCredentials = true;
 
