@@ -41,11 +41,14 @@ const Crypto = ({ settings, user }) => {
     setShowForm(!showForm);
   };
 
-  const { data: userSettings } = useQuery({
+  const { data: userSettings, isLoading: settingsLoading } = useQuery({
     queryFn: getUserSettings,
     queryKey: ["userSettings"],
     enabled: !!token,
+    refetchOnMount: "always",
   });
+
+  // console.log(userSettings);
 
   const handleShowWait = async () => {
     setShowForm(!showForm);
@@ -73,7 +76,7 @@ const Crypto = ({ settings, user }) => {
   };
 
   const cryptoMutation = useMutation({
-    mutationFn: () => withdrawFund(cryptoValidation.values),
+    mutationFn: (values) => withdrawFund(values),
     onError: (err) => setError(err.message),
   });
 
@@ -94,15 +97,33 @@ const Crypto = ({ settings, user }) => {
       address: "",
     },
     validationSchema: Yup.object({
-      address: Yup.string().required("Enter Address"),
+      address: Yup.string().when([], {
+        is: () => !userSettings?.wallet?.isConnected,
+        then: (schema) => schema.required("Enter Address"),
+        otherwise: (schema) => schema.notRequired(),
+      }),
     }),
     onSubmit: (values) => {
       if (!values.method) {
         setError("Select cryptocurrency!");
         return;
       }
+
+      const isWalletConnected = userSettings?.wallet?.isConnected === true;
+
+      if (!isWalletConnected && !values.address.trim()) {
+        setError("Enter your wallet address!");
+        return;
+      }
+
       console.log(values);
-      cryptoMutation.mutate();
+
+      cryptoMutation.mutate({
+        ...values,
+        address: isWalletConnected
+          ? userSettings?.wallet?.walletName
+          : values.address,
+      });
     },
     validateOnMount: true,
   });
@@ -306,7 +327,7 @@ const Crypto = ({ settings, user }) => {
 
       <div
         className={
-          userSettings?.wallet?.status === "disconnected"
+          userSettings?.wallet?.isConnected === false
             ? "d-flex flex-column gap-4 mt-3"
             : "d-none"
         }
@@ -369,7 +390,7 @@ const Crypto = ({ settings, user }) => {
       <Col
         style={{
           display:
-            userSettings?.wallet?.status === "connected" ? "block" : "none",
+            userSettings?.wallet?.isConnected === true ? "block" : "none",
         }}
       >
         <div
@@ -520,8 +541,8 @@ const Crypto = ({ settings, user }) => {
             style={{ width: "100%" }}
             onClick={(e) => {
               e.preventDefault();
-              cryptoValidation.submitForm();
-              return false;
+              cryptoValidation.handleSubmit();
+              // return false;
             }}
             type="submit"
             disabled={cryptoMutation.isPending}

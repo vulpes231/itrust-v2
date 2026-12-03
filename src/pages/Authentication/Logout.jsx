@@ -4,6 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import withRouter from "../../components/Common/withRouter";
 import { logoutUser } from "../../services/auth/logout";
 import { Toast, ToastBody, ToastHeader } from "reactstrap";
+import { clearAuthSession, clearSavedInfo } from "../../constants";
 
 const Logout = (props) => {
   const [error, setError] = useState("");
@@ -15,9 +16,9 @@ const Logout = (props) => {
   useEffect(() => {
     if (mutation.isSuccess) {
       const timeout = setTimeout(() => {
+        clearSavedInfo();
+        clearAuthSession();
         mutation.reset();
-        sessionStorage.clear();
-        localStorage.removeItem("profileActiveTab");
         window.location.href = "/login";
       }, 1000);
     }

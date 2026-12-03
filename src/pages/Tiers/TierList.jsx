@@ -113,6 +113,8 @@ const TierList = ({ currency }) => {
     (trx) => trx.type === "withdraw" && trx.status === "pending",
   );
 
+  // console.log(pendingWithdrawals);
+
   const showTierOption =
     user?.accountTier?.isCodeActivated && pendingWithdrawals.length > 0;
 
