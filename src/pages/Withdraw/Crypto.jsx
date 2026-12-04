@@ -12,7 +12,7 @@ import SuccessToast from "../../components/Common/SuccessToast";
 import { formatCurrency, getAccessToken } from "../../constants";
 import { CenterSpan, CustomSpan, FlexRow } from "../Deposit/DepositUtils";
 import { FaDollarSign } from "react-icons/fa";
-import { btc, dep, eth, usdt } from "../../assets";
+import { btc, dep, eth, usdcBase, usdt } from "../../assets";
 import { IoAlertCircleOutline } from "react-icons/io5";
 import Loader from "../../components/Common/Loader";
 import ConnectWalletModal from "./ConnectWalletModal";
@@ -156,6 +156,13 @@ const Crypto = ({ settings, user }) => {
       network: "TRC20",
       img: usdt,
       symbol: "USDT",
+    },
+    {
+      id: "usdcErc",
+      label: "USDC",
+      network: "BASE",
+      img: usdcBase,
+      symbol: "USDC",
     },
   ];
 
