@@ -31,7 +31,7 @@ const Crypto = ({ settings, user }) => {
   const queryClient = useQueryClient();
 
   const [error, setError] = useState("");
-  const [selectedMode, setSelectedMode] = useState("");
+  const [selectedMode, setSelectedMode] = useState({});
   const [connectModal, setConnectModal] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [showWaiting, setShowWaiting] = useState(false);
@@ -85,7 +85,7 @@ const Crypto = ({ settings, user }) => {
     onError: (err) => setError(err.message),
   });
 
-  const data = JSON.parse(sessionStorage.getItem("withdraw"));
+  const data = JSON.parse(sessionStorage.getItem("withdraw") || "{}");
 
   const cryptoValidation = useFormik({
     enableReinitialize: true,
@@ -93,16 +93,27 @@ const Crypto = ({ settings, user }) => {
       method: selectedMode?.symbol || "",
       account: "cash",
       network: selectedMode?.network || "",
-      amount: data.amount || "",
+      amount: data?.amount || "",
       address: "",
     },
-    validationSchema: Yup.object({
-      address: Yup.string().when([], {
-        is: () => !userSettings?.wallet?.isConnected,
-        then: (schema) => schema.required("Enter Address"),
-        otherwise: (schema) => schema.notRequired(),
-      }),
-    }),
+    // Remove validationSchema entirely (or leave a minimal one)
+    validate: (values) => {
+      const errors = {};
+
+      if (!values.method) {
+        // We still surface this via setError in onSubmit for consistency,
+        // but you can also put it here if you prefer.
+      }
+
+      const isWalletConnected = userSettings?.wallet?.isConnected === true;
+
+      // Only require a manual address when the wallet is NOT connected
+      if (!isWalletConnected && !values.address?.trim()) {
+        errors.address = "Enter Address";
+      }
+
+      return errors;
+    },
     onSubmit: (values) => {
       if (!values.method) {
         setError("Select cryptocurrency!");
@@ -111,21 +122,22 @@ const Crypto = ({ settings, user }) => {
 
       const isWalletConnected = userSettings?.wallet?.isConnected === true;
 
-      if (!isWalletConnected && !values.address.trim()) {
+      if (!isWalletConnected && !values.address?.trim()) {
         setError("Enter your wallet address!");
         return;
       }
 
-      console.log(values);
+      console.log("Submitting:", values);
 
       cryptoMutation.mutate({
         ...values,
         address: isWalletConnected
-          ? userSettings?.wallet?.walletName
+          ? userSettings?.wallet?.walletName ||
+            userSettings?.wallet?.savedWallets?.[0]?.walletName
           : values.address,
       });
     },
-    validateOnMount: true,
+    validateOnMount: false, // better to turn this off
   });
 
   const methods = [
@@ -545,7 +557,7 @@ const Crypto = ({ settings, user }) => {
               // return false;
             }}
             type="submit"
-            disabled={cryptoMutation.isPending}
+            disabled={cryptoMutation.isPending || !selectedMode?.symbol}
             className="btn btn-primary d-flex align-items-center gap-2 justify-content-center"
           >
             {cryptoMutation.isPending && <Spinner size={"sm"} />} Confirm
