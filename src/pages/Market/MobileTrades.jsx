@@ -29,6 +29,30 @@ const MobileTrades = ({ trades }) => {
     setShowTradeMenu("");
   };
 
+  const getPageNumbers = () => {
+    if (totalPages <= 5) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+
+    if (currentPage <= 3) {
+      return [1, 2, 3, "...", totalPages];
+    }
+
+    if (currentPage >= totalPages - 2) {
+      return [1, "...", totalPages - 2, totalPages - 1, totalPages];
+    }
+
+    return [
+      1,
+      "...",
+      currentPage - 1,
+      currentPage,
+      currentPage + 1,
+      "...",
+      totalPages,
+    ];
+  };
+
   return (
     <React.Fragment>
       <Col>
@@ -177,37 +201,40 @@ const MobileTrades = ({ trades }) => {
 
             {/* Pagination */}
             {totalPages > 1 && (
-              <div className="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
+              <div className="d-flex justify-content-center align-items-center gap-2 mt-3 pt-3 border-top">
                 <button
                   type="button"
-                  className="btn btn-sm btn-light"
+                  className="btn btn-sm btn-light flex-shrink-0"
                   disabled={currentPage === 1}
                   onClick={() => handlePageChange(currentPage - 1)}
                 >
                   Previous
                 </button>
 
-                <div className="d-flex align-items-center gap-1">
-                  {Array.from(
-                    { length: totalPages },
-                    (_, index) => index + 1,
-                  ).map((page) => (
-                    <button
-                      key={page}
-                      type="button"
-                      className={`btn btn-sm ${
-                        currentPage === page ? "btn-primary" : "btn-light"
-                      }`}
-                      onClick={() => handlePageChange(page)}
-                    >
-                      {page}
-                    </button>
-                  ))}
+                <div className="d-flex align-items-center justify-content-center gap-1 flex-grow-1">
+                  {getPageNumbers().map((page, index) =>
+                    page === "..." ? (
+                      <span key={`ellipsis-${index}`} className="px-1">
+                        ...
+                      </span>
+                    ) : (
+                      <button
+                        key={page}
+                        type="button"
+                        className={`btn btn-sm px-2 ${
+                          currentPage === page ? "btn-primary" : "btn-light"
+                        }`}
+                        onClick={() => handlePageChange(page)}
+                      >
+                        {page}
+                      </button>
+                    ),
+                  )}
                 </div>
 
                 <button
                   type="button"
-                  className="btn btn-sm btn-light"
+                  className="btn btn-sm btn-light flex-shrink-0"
                   disabled={currentPage === totalPages}
                   onClick={() => handlePageChange(currentPage + 1)}
                 >
