@@ -29,13 +29,13 @@ import { getUserInfo } from "../../services/user/user";
 
 const execTypes = [
   { id: "market", label: "Market Order" },
-  // { id: "limit", label: "Limit Order" },
-  // { id: "stoploss", label: "Stop Loss Order" },
-  // { id: "takeprofit", label: "Take Profit Order" },
+  { id: "limit", label: "Limit Order" },
+  { id: "stoploss", label: "Stop Loss Order" },
+  { id: "takeprofit", label: "Take Profit Order" },
   { id: "leverage", label: "Leverage Order" },
 ];
 
-const TradeSection = ({ asset, accounts, walletData }) => {
+const TradeSection = ({ asset, accounts, walletData, investOptions }) => {
   const [activeOrder, setActiveOrder] = useState("buy");
   const [error, setError] = useState("");
 
@@ -73,6 +73,19 @@ const TradeSection = ({ asset, accounts, walletData }) => {
     },
   });
 
+  const availableTypes = execTypes.filter(
+    (type) => type.id !== "leverage" || investOptions === true,
+  );
+
+  useEffect(() => {
+    if (!investOptions && tradeType.id === "leverage") {
+      setTradeType({
+        id: "market",
+        label: "Market Order",
+      });
+    }
+  }, [investOptions, tradeType.id]);
+
   return (
     <Row>
       <Col md={8}>
@@ -93,7 +106,7 @@ const TradeSection = ({ asset, accounts, walletData }) => {
                       </span>
                     </DropdownToggle>
                     <DropdownMenu className="dropdown-menu dropdown-menu-end">
-                      {execTypes.map((type) => {
+                      {availableTypes.map((type) => {
                         return (
                           <DropdownItem
                             key={type.id}
@@ -137,6 +150,7 @@ const TradeSection = ({ asset, accounts, walletData }) => {
                   activeOrder={activeOrder}
                   asset={asset}
                   tradeType={tradeType}
+                  investOptions={investOptions}
                 />
               )}
               {activeOrder === "sell" && (

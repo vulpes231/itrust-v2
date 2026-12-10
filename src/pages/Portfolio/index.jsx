@@ -163,6 +163,8 @@ const Portfolio = () => {
                 cash={cashAccount}
                 analytics={walletAnalytics}
                 currency={user?.currency}
+                user={user}
+                trades={trades}
               />
 
               <MarketStatus
@@ -177,6 +179,7 @@ const Portfolio = () => {
                 walletData={walletData}
                 tradingAccounts={tradingAccounts}
                 currency={user?.currency}
+                investOptions={user?.investmentInfo}
               />
               <AssetGraph
                 count={positionData?.positions?.length}

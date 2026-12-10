@@ -15,6 +15,7 @@ const PortfolioStatistics = ({
   currentNetWorth = 0,
   currency,
   user,
+  trades,
 }) => {
   const [range, setRange] = React.useState("ALL");
   const walletId = activeWallet?._id;
@@ -431,6 +432,7 @@ const PortfolioStatistics = ({
             cashAccount={cash}
             user={user}
             currency={currency}
+            trades={trades}
           />
         </Card>
       </Col>

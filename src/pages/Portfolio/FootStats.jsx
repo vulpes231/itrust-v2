@@ -8,6 +8,7 @@ const FootStats = ({
   currency,
   user,
   walletData,
+  trades,
 }) => {
   const planTotal =
     user?.activePlans?.reduce((sum, plan) => {
@@ -17,6 +18,29 @@ const FootStats = ({
   const totalInv = walletData
     ? walletData[activeWallet?.slug]?.totalInvested
     : 0;
+
+  const normalPower = activeWallet?.balance?.available;
+
+  const boostedPower =
+    activeWallet?.balance?.available * activeWallet?.maxLeverage;
+
+  const buyPower = user?.investmentInfo?.margin ? boostedPower : normalPower;
+
+  const filteredTrades =
+    (trades &&
+      trades.length > 0 &&
+      trades.filter(
+        (trd) => trd.status === "open" && trd.wallet.slug === "brokerage",
+      )) ||
+    [];
+
+  // console.log(filteredTrades);
+
+  const debt = filteredTrades.reduce((sum, trd) => {
+    return sum + trd.execution.marginDebt;
+  }, 0);
+
+  // console.log(debt);
 
   return (
     <Col className="p-3 bg-light-subtle mb-3 d-flex flex-column gap-3">
@@ -117,7 +141,7 @@ const FootStats = ({
               <div className="d-flex flex-column">
                 <span className="fs-17 fw-semibold">
                   {currency?.sign}
-                  {numeral(activeWallet?.balance?.available).format("0,0.00") ||
+                  {numeral(buyPower).format("0,0.00") ||
                     numeral(0).format("0,0.00")}
                 </span>
                 <span
@@ -136,7 +160,7 @@ const FootStats = ({
               <div className="d-flex flex-column">
                 <span className="fs-17 fw-semibold">
                   {currency?.sign}
-                  {numeral(activeWallet?.marginDebt).format("0,0.00") ||
+                  {numeral(debt).format("0,0.00") ||
                     numeral(0).format("0,0.00")}
                 </span>
                 <span

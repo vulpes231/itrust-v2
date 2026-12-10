@@ -21,7 +21,13 @@ import SuccessToast from "../../components/Common/SuccessToast";
 import * as Yup from "yup";
 import { openPosition } from "../../services/user/trade";
 
-const BuyForm = ({ tradeType, wallets, activeTab, currency }) => {
+const BuyForm = ({
+  tradeType,
+  wallets,
+  activeTab,
+  currency,
+  investOptions,
+}) => {
   const units = [
     { id: 1, label: "25%", percent: 25 },
     { id: 2, label: "50%", percent: 50 },
@@ -83,6 +89,7 @@ const BuyForm = ({ tradeType, wallets, activeTab, currency }) => {
       takeprofit: "",
       leverage: tradeType.id === "leverage" ? "1" : "",
       executionType: tradeType.id,
+      interval: "",
     },
     validationSchema: Yup.object({
       assetId: Yup.string().required("Please Select Asset"),
@@ -217,6 +224,13 @@ const BuyForm = ({ tradeType, wallets, activeTab, currency }) => {
       (a, b) => assetTypeOrder[a.type] - assetTypeOrder[b.type],
     );
 
+  const normalPower = selectedAcct?.balance?.available;
+
+  const boostedPower =
+    selectedAcct?.balance?.available * selectedAcct?.maxLeverage;
+
+  const buyPower = investOptions?.margin ? boostedPower : normalPower;
+
   return (
     <div className="p-3">
       <Col>
@@ -343,7 +357,7 @@ const BuyForm = ({ tradeType, wallets, activeTab, currency }) => {
           />
         </div>
       </Col>
-      <Col>
+      <Col className="mb-3">
         <Label htmlFor="country" className="form-label">
           Account <span className="text-danger">*</span>
         </Label>
@@ -375,7 +389,7 @@ const BuyForm = ({ tradeType, wallets, activeTab, currency }) => {
         {selectedAcct && (
           <div className="mt-2">
             Buy Power: {currency?.sign}
-            {numeral(selectedAcct.balance.available).format("0,0.00")}
+            {numeral(buyPower).format("0,0.00")}
           </div>
         )}
         {validation.touched.walletId && validation.errors.walletId ? (
@@ -387,28 +401,98 @@ const BuyForm = ({ tradeType, wallets, activeTab, currency }) => {
 
       {validation.values.executionType === "leverage" && (
         <Col className="mb-3 mt-3">
-          <Label htmlFor="amount" className="form-label">
+          <Label htmlFor="leverage" className="form-label">
             Leverage <span className="text-danger">*</span>
           </Label>
 
-          <div className="d-flex flex-column gap-2">
-            <Input
-              name="leverage"
-              type="text"
-              // placeholder="$0.00"
-              onChange={validation.handleChange}
-              onBlur={validation.handleBlur}
-              value={validation.values.leverage || ""}
-              invalid={
-                validation.touched.leverage && validation.errors.leverage
-                  ? true
-                  : false
-              }
-              autoComplete="off"
-            />
-          </div>
+          <Input
+            name="leverage"
+            type="text"
+            onChange={validation.handleChange}
+            onBlur={validation.handleBlur}
+            value={validation.values.leverage || ""}
+            invalid={
+              validation.touched.leverage && !!validation.errors.leverage
+            }
+            autoComplete="off"
+          />
         </Col>
       )}
+
+      {validation.values.executionType === "limit" && (
+        <>
+          <Row>
+            <Col xl={12}>
+              <div className="input-group mb-3">
+                <label className="input-group-text">Entry Point</label>
+                <Input
+                  name="entry"
+                  type="number"
+                  placeholder="0.00"
+                  onChange={validation.handleChange}
+                  onBlur={validation.handleBlur}
+                  value={validation.values.entry || ""}
+                />
+              </div>
+            </Col>
+          </Row>
+
+          <Row>
+            <Col xl={12}>
+              <div className="input-group mb-3">
+                <label className="input-group-text">Interval</label>
+                <Input
+                  name="interval"
+                  type="text"
+                  placeholder="e.g. 15m, 1h"
+                  onChange={validation.handleChange}
+                  onBlur={validation.handleBlur}
+                  value={validation.values.interval || ""}
+                />
+              </div>
+            </Col>
+          </Row>
+        </>
+      )}
+
+      {(validation.values.executionType === "stoploss" ||
+        validation.values.executionType === "limit") && (
+        <Row>
+          <Col xl={12}>
+            <div className="input-group mb-3">
+              <label className="input-group-text">Stop Loss</label>
+              <Input
+                name="sl"
+                type="number"
+                placeholder="0.00"
+                onChange={validation.handleChange}
+                onBlur={validation.handleBlur}
+                value={validation.values.sl || ""}
+              />
+            </div>
+          </Col>
+        </Row>
+      )}
+
+      {(validation.values.executionType === "takeprofit" ||
+        validation.values.executionType === "limit") && (
+        <Row>
+          <Col xl={12}>
+            <div className="input-group mb-3">
+              <label className="input-group-text">Take Profit</label>
+              <Input
+                name="tp"
+                type="number"
+                placeholder="0.00"
+                onChange={validation.handleChange}
+                onBlur={validation.handleBlur}
+                value={validation.values.tp || ""}
+              />
+            </div>
+          </Col>
+        </Row>
+      )}
+
       <Col className="mb-3 mt-3">
         <Label htmlFor="amount" className="form-label">
           Amount <span className="text-danger">*</span>
@@ -450,109 +534,6 @@ const BuyForm = ({ tradeType, wallets, activeTab, currency }) => {
         ) : null}
       </Col>
 
-      <Row style={{ display: tradeType === "limit" ? "flex" : "none" }}>
-        <div className="input-group mb-3">
-          <label className="input-group-text">Entry Point</label>
-          <Input
-            name="entry"
-            type="text"
-            placeholder="0.00"
-            onChange={validation.handleChange}
-            onBlur={validation.handleBlur}
-            value={validation.values.entry || ""}
-          />
-        </div>
-      </Row>
-      <Row
-        style={{
-          display: tradeType === "stoploss" ? "flex" : "none",
-        }}
-      >
-        <Col xl={12}>
-          <div className="input-group mb-3">
-            <label className="input-group-text">Leverage</label>
-            <Input
-              name="leverage"
-              type="select"
-              onChange={validation.handleChange}
-              onBlur={validation.handleBlur}
-              value={validation.values.leverage}
-            >
-              <option value="">Select Leverage</option>
-              <option value="5">5x</option>
-              <option value="10">10x</option>
-              <option value="20">20X</option>
-              <option value="30">30X</option>
-              <option value="50">50X</option>
-            </Input>
-            {validation.touched.leverage && validation.errors.leverage ? (
-              <div className="invalid-feedback d-block">
-                {validation.errors.leverage}
-              </div>
-            ) : null}
-          </div>
-        </Col>
-        <Col xl={12}>
-          <div className="input-group mb-3">
-            <label className="input-group-text">Stop Loss</label>
-            <Input
-              name="stoploss"
-              type="text"
-              placeholder="0.00"
-              onChange={validation.handleChange}
-              onBlur={validation.handleBlur}
-              value={validation.values.stoploss || ""}
-            />
-          </div>
-        </Col>
-      </Row>
-      <Row
-        style={{
-          display: tradeType === "takeprofit" ? "flex" : "none",
-        }}
-      >
-        <div className="input-group mb-3">
-          <label className="input-group-text">Take Profit</label>
-          <Input
-            name="takeprofit"
-            type="text"
-            placeholder="0.00"
-            onChange={validation.handleChange}
-            onBlur={validation.handleBlur}
-            value={validation.values.takeprofit || ""}
-          />
-        </div>
-      </Row>
-      <Row
-        style={{
-          display: tradeType === "leverage" ? "flex" : "none",
-        }}
-      >
-        <Col xl={12}>
-          <div className="input-group mb-3">
-            <label className="input-group-text">Leverage</label>
-            <Input
-              name="leverage"
-              type="select"
-              onChange={validation.handleChange}
-              onBlur={validation.handleBlur}
-              value={validation.values.leverage}
-            >
-              <option value="">Select Leverage</option>
-              <option value="5">5x</option>
-              <option value="10">10x</option>
-              <option value="20">20X</option>
-              <option value="30">30X</option>
-              <option value="50">50X</option>
-            </Input>
-            {validation.touched.leverage && validation.errors.leverage ? (
-              <div className="invalid-feedback d-block">
-                {validation.errors.leverage}
-              </div>
-            ) : null}
-          </div>
-        </Col>
-      </Row>
       <Col>
         <div className="mt-3 p-3">
           <div className="d-flex mb-2">

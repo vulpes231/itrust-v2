@@ -50,7 +50,13 @@ const amountButtons = [
   },
 ];
 
-const MarketBuy = ({ accounts, activeOrder, asset, tradeType }) => {
+const MarketBuy = ({
+  accounts,
+  activeOrder,
+  asset,
+  tradeType,
+  investOptions,
+}) => {
   const [selectedAcct, setSelectedAcct] = useState("");
   const [error, setError] = useState("");
   const [qty, setQty] = useState(0);
@@ -119,6 +125,13 @@ const MarketBuy = ({ accounts, activeOrder, asset, tradeType }) => {
     }
   }, [error]);
 
+  const normalPower = selectedAcct?.balance?.available;
+
+  const boostedPower =
+    selectedAcct?.balance?.available * selectedAcct?.maxLeverage;
+
+  const buyPower = investOptions?.margin ? boostedPower : normalPower;
+
   return (
     <form
       action=""
@@ -149,8 +162,7 @@ const MarketBuy = ({ accounts, activeOrder, asset, tradeType }) => {
           })}
         </Input>
         <h6 className="fw-semibold py-1">
-          Buy Power:{" "}
-          {numeral(selectedAcct?.balance?.available).format("$0,0.00")}
+          Buy Power: {numeral(buyPower).format("$0,0.00")}
         </h6>
       </Col>
       <Col>

@@ -1,45 +1,35 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Card,
   CardHeader,
   Col,
-  FormFeedback,
-  Input,
-  Label,
   Row,
   TabContent,
   TabPane,
-  Dropdown,
   DropdownToggle,
   DropdownMenu,
   DropdownItem,
-  Spinner,
   UncontrolledDropdown,
 } from "reactstrap";
-import classnames from "classnames";
-import { getUserWallets } from "../../services/user/wallet";
-import { searchAsset } from "../../services/asset/asset";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { formatCurrency } from "../../constants";
-import { useFormik } from "formik";
-import * as Yup from "yup";
-import { openPosition } from "../../services/user/trade";
-import ErrorToast from "../../components/Common/ErrorToast";
-import SuccessToast from "../../components/Common/SuccessToast";
+
 import { capitalize } from "lodash";
-import numeral from "numeral";
 import BuyForm from "./BuyForm";
 import SellForm from "./SellForm";
 
 const allowedTypes = [
   { id: "market", label: "Market Order" },
-  // { id: "limit", label: "Limit Order" },
-  // { id: "stoploss", label: "Stop Loss Order" },
-  // { id: "takeprofit", label: "Take Profit Order" },
+  { id: "limit", label: "Limit Order" },
+  { id: "stoploss", label: "Stop Loss Order" },
+  { id: "takeprofit", label: "Take Profit Order" },
   { id: "leverage", label: "Leverage Order" },
 ];
 
-const TradeCard = ({ walletData, tradingAccounts, currency }) => {
+const TradeCard = ({
+  walletData,
+  tradingAccounts,
+  currency,
+  investOptions,
+}) => {
   const [activeTab, setActiveTab] = useState("buy");
 
   const [tradeType, setTradeType] = useState({
@@ -56,6 +46,19 @@ const TradeCard = ({ walletData, tradingAccounts, currency }) => {
   function handleTypeChange(type) {
     setTradeType(type);
   }
+
+  const availableTypes = allowedTypes.filter(
+    (type) => type.id !== "leverage" || investOptions === true,
+  );
+
+  useEffect(() => {
+    if (!investOptions && tradeType.id === "leverage") {
+      setTradeType({
+        id: "market",
+        label: "Market Order",
+      });
+    }
+  }, [investOptions, tradeType.id]);
 
   return (
     <Card>
@@ -74,7 +77,7 @@ const TradeCard = ({ walletData, tradingAccounts, currency }) => {
                   </span>
                 </DropdownToggle>
                 <DropdownMenu className="dropdown-menu dropdown-menu-end">
-                  {allowedTypes.map((type) => {
+                  {availableTypes.map((type) => {
                     return (
                       <DropdownItem
                         key={type.id}
@@ -133,6 +136,7 @@ const TradeCard = ({ walletData, tradingAccounts, currency }) => {
               wallets={tradingAccounts}
               activeTab={activeTab}
               currency={currency}
+              investOptions={investOptions}
             />
           </TabPane>
 

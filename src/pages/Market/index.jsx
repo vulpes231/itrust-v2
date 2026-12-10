@@ -135,6 +135,7 @@ const BuySell = () => {
               asset={selectedAsset || preSelectedAsset}
               accounts={tradingAccounts}
               walletData={walletData}
+              investOptions={user?.investmentInfo}
             />
           )}
 
