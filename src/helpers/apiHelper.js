@@ -5,8 +5,6 @@ axios.defaults.baseURL = liveUrl;
 
 axios.defaults.withCredentials = true;
 
-//changes ,adesd
-
 const clearAuthStorage = () => {
   const authKeys = ["token", "user", "loginType", "sessionExpiresAt"];
 

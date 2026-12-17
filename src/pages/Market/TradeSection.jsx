@@ -26,6 +26,7 @@ import SellForm from "../Portfolio/SellForm";
 import { getAssetInfo } from "../../services/asset/asset";
 import { addToWatchList } from "../../services/watchlist/watchlist";
 import { getUserInfo } from "../../services/user/user";
+import BuyForm from "../Portfolio/BuyForm";
 
 const execTypes = [
   { id: "market", label: "Market Order" },
@@ -35,7 +36,13 @@ const execTypes = [
   { id: "leverage", label: "Leverage Order" },
 ];
 
-const TradeSection = ({ asset, accounts, walletData, investOptions }) => {
+const TradeSection = ({
+  asset,
+  accounts,
+  walletData,
+  investOptions,
+  currency,
+}) => {
   const [activeOrder, setActiveOrder] = useState("buy");
   const [error, setError] = useState("");
 
@@ -144,12 +151,20 @@ const TradeSection = ({ asset, accounts, walletData, investOptions }) => {
             </Col>
             <hr />
             <Col>
-              {activeOrder === "buy" && (
-                <MarketBuy
+              {/* <MarketBuy
                   accounts={accounts}
                   activeOrder={activeOrder}
                   asset={asset}
                   tradeType={tradeType}
+                  investOptions={investOptions}
+                /> */}
+
+              {activeOrder === "buy" && (
+                <BuyForm
+                  tradeType={tradeType}
+                  wallets={accounts}
+                  activeTab={activeOrder}
+                  currency={currency}
                   investOptions={investOptions}
                 />
               )}

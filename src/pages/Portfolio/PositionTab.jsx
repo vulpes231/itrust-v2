@@ -11,6 +11,8 @@ const PositionTab = ({ position }) => {
     position?.status !== "closed" &&
     position?.wallet?.name !== "automated investing";
 
+  // console.log(position);
+
   return (
     <div className="border-1 border px-4 py-2 rounded-3">
       <Col className="d-flex align-items-center justify-content-between px-2">
@@ -54,7 +56,9 @@ const PositionTab = ({ position }) => {
         <Row className="text-capitalize">
           <Col xs={6} sm={4}>
             <Label className="fw-semibold fs-13 fs-md-15">Order Type</Label>
-            <p className="fw-normal fs-12 fs-md-14 text-muted">buy</p>
+            <p className="fw-normal fs-12 fs-md-14 text-muted">
+              {position.positionSide}
+            </p>
           </Col>
           <Col xs={6} sm={4}>
             <Label className="fw-semibold fs-13 fs-md-15">quantity</Label>

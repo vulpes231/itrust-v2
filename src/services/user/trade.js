@@ -7,6 +7,39 @@ async function openPosition(formData) {
     const response = await api.create("/trade", formData);
     return response.data;
   } catch (error) {
+    console.log(error);
+    const errMsg = error || error.response?.message?.data;
+    throw new Error(errMsg);
+  }
+}
+
+async function openShortPosition(formData) {
+  try {
+    const response = await api.create("/trade/short", formData);
+    return response.data;
+  } catch (error) {
+    console.log(error);
+    const errMsg = error || error.response?.message?.data;
+    throw new Error(errMsg);
+  }
+}
+
+async function closeShortPosition(formData) {
+  try {
+    const response = await api.create("/trade/short/close", formData);
+    return response.data;
+  } catch (error) {
+    console.log(error);
+    const errMsg = error || error.response?.message?.data;
+    throw new Error(errMsg);
+  }
+}
+
+async function closePosition(formData) {
+  try {
+    const response = await api.create("/trade/sell", formData);
+    return response.data;
+  } catch (error) {
     const errMsg = error.response?.message?.data;
     throw new Error(errMsg);
   }
@@ -15,16 +48,6 @@ async function openPosition(formData) {
 async function closeSingleTrade(formData) {
   try {
     const response = await api.update("/trade", formData);
-    return response.data;
-  } catch (error) {
-    const errMsg = error.response?.message?.data;
-    throw new Error(errMsg);
-  }
-}
-
-async function closePosition(formData) {
-  try {
-    const response = await api.create("/trade/sell", formData);
     return response.data;
   } catch (error) {
     const errMsg = error.response?.message?.data;
@@ -72,4 +95,6 @@ export {
   closePosition,
   searchTrades,
   closeSingleTrade,
+  openShortPosition,
+  closeShortPosition,
 };
