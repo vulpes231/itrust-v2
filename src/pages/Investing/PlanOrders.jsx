@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 
 import numeral from "numeral";
+import { convertCurrency, formatCurrency } from "../../constants";
 
 const PlanOrders = ({
   planId,
@@ -8,6 +9,7 @@ const PlanOrders = ({
   planOrders = [],
   isLoading,
   error,
+  currency,
 }) => {
   // console.log(planOrders);
   const ITEMS_PER_PAGE = 10;
@@ -148,7 +150,14 @@ const PlanOrders = ({
 
                     {/* Amount */}
                     <td>
-                      ${(Number(order.execution?.amount) || 0).toFixed(2)}
+                      {formatCurrency(
+                        convertCurrency(
+                          order.execution?.amount,
+                          currency,
+                          currency,
+                        ),
+                        currency?.symbol,
+                      ) || 0}
                     </td>
 
                     {/* Quantity */}
@@ -157,7 +166,17 @@ const PlanOrders = ({
                     </td>
 
                     {/* Current Value */}
-                    <td>{numeral(currentValueAfterDebt).format("$0,0.00")}</td>
+                    <td>
+                      {" "}
+                      {formatCurrency(
+                        convertCurrency(
+                          currentValueAfterDebt,
+                          currency,
+                          currency,
+                        ),
+                        currency?.symbol,
+                      ) || 0}
+                    </td>
 
                     {/* Unrealized P&L */}
                     <td
@@ -169,7 +188,15 @@ const PlanOrders = ({
                             : ""
                       }
                     >
-                      ${adjustedTotalReturn.toFixed(2)} (
+                      {formatCurrency(
+                        convertCurrency(
+                          adjustedTotalReturn,
+                          currency,
+                          currency,
+                        ),
+                        currency?.symbol,
+                      ) || 0}{" "}
+                      (
                       {(
                         Number(order.performance?.totalReturnPercent) || 0
                       ).toFixed(2)}
@@ -179,7 +206,14 @@ const PlanOrders = ({
                     {/* Realized P&L */}
                     <td>
                       {order.status === "closed"
-                        ? numeral(adjustedTotalReturn).format("$0,0.00")
+                        ? formatCurrency(
+                            convertCurrency(
+                              adjustedTotalReturn,
+                              currency,
+                              currency,
+                            ),
+                            currency?.symbol,
+                          )
                         : "$0.00"}
                     </td>
 

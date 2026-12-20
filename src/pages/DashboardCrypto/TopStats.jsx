@@ -1,14 +1,16 @@
 import React, { useEffect } from "react";
 import { Col, Row } from "reactstrap";
 import { FaEyeSlash } from "react-icons/fa";
-import { formatCurrency } from "../../constants";
+import { convertCurrency, convertFromUSD } from "../../constants";
 import { format } from "date-fns";
 import { IoMdArrowDropup, IoMdArrowDropdown } from "react-icons/io";
 
 import numeral from "numeral";
 import CurrencySign from "../CurrencySign";
 
-const TopStats = ({ walletAnalytics, networth }) => {
+const TopStats = ({ walletAnalytics, networth, currency }) => {
+  const convertedNet = convertCurrency(networth, currency, currency);
+
   return (
     <Row className="p-3">
       <Col md={3}>
@@ -23,7 +25,7 @@ const TopStats = ({ walletAnalytics, networth }) => {
         <div className="d-flex align-items-center justify-content-between gap-2">
           <span className="fs-24 fw-semibold d-flex align-items-center">
             <CurrencySign />
-            {numeral(networth).format("0,0.00")}
+            {numeral(convertedNet).format("0,0.00")}
           </span>
           <span
             className={`px-3 py-1  fs-10 fw-light rounded-1 d-flex gap-1 ${

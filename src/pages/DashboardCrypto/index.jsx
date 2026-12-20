@@ -89,9 +89,10 @@ const DashboardCrypto = () => {
                 analytics={walletAnalytics}
                 walletData={walletData}
                 currentNetWorth={totalNetworth}
+                currency={user?.currency}
               />
-              <Widgets1 />
-              <MyCurrencies />
+              <Widgets1 currency={user?.currency} />
+              <MyCurrencies currency={user?.currency} />
             </Col>
             <Col md={4}>
               <MyPortfolio

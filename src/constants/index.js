@@ -276,6 +276,34 @@ const clearAuthSession = () => {
   delete axios.defaults.headers.common.Authorization;
 };
 
+export const convertToUSD = (amount, currency) => {
+  const rate = Number(currency?.rate) || 1;
+
+  return amount / rate;
+};
+
+export const convertFromUSD = (amount, currency) => {
+  const rate = Number(currency?.rate) || 1;
+  return amount * rate;
+};
+
+export const convertCurrency = (amount, fromCurrency, toCurrency) => {
+  const value = Number(amount) || 0;
+
+  const fromCode = fromCurrency?.symbol;
+  const toCode = toCurrency?.symbol;
+
+  if (!fromCode || !toCode || fromCode === toCode) {
+    return value;
+  }
+
+  const fromRate = Number(fromCurrency.rate) || 1;
+  const toRate = Number(toCurrency.rate) || 1;
+
+  // Convert source currency -> USD -> target currency
+  return (value / fromRate) * toRate;
+};
+
 export {
   getAccessToken,
   validateFileSize,

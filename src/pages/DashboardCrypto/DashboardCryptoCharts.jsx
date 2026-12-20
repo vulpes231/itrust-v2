@@ -3,6 +3,8 @@ import ReactApexChart from "react-apexcharts";
 
 import getChartColorsArray from "../../components/Common/ChartsDynamicColor";
 import {
+  convertCurrency,
+  convertFromUSD,
   // formatCurrency,
   getTotalProfit,
   getWalletColorBySlug,
@@ -31,57 +33,58 @@ const PortfolioCharts = ({
   walletAnalytics,
   networth,
   currency,
+  baseCurrency,
 }) => {
+  const getTotalBalance = () => {
+    if (!series?.length || !walletData) return 0;
+
+    if (selectedWallet === "All") {
+      return convertCurrency(Number(networth) || 0, baseCurrency, currency);
+    }
+
+    const wallet =
+      series.find((item) => item.slug === selectedWallet) || series[0];
+
+    if (!wallet) return 0;
+
+    const balance = Number(wallet.balance?.total) || 0;
+
+    const totalProfitLoss =
+      Number(walletData[wallet.slug]?.totalProfitLoss) || 0;
+
+    // Convert the user's original account currency
+    // into their currently selected display currency.
+    return convertCurrency(balance + totalProfitLoss, baseCurrency, currency);
+  };
+
   const getChartData = () => {
-    if (!chartData || chartData.length === 0) return [100];
+    if (!chartData?.length) return [100];
 
     const totalBalance = getTotalBalance();
+
     if (totalBalance === 0) return [100];
 
     return chartData;
   };
 
   const getChartLabels = () => {
-    if (!chartLabels || chartLabels.length === 0) return ["No Data"];
-
-    const totalBalance = getTotalBalance();
-    if (totalBalance === 0 && chartLabels.length > 0) {
-      return chartLabels;
-    }
+    if (!chartLabels?.length) return ["No Data"];
 
     return chartLabels;
   };
 
-  const getTotalBalance = () => {
-    if (!series || series.length === 0) return 0;
-    if (!walletData) return 0;
-    if (!walletAnalytics) return 0;
+  const chartColors = series?.length
+    ? series.map(
+        (wallet) =>
+          getWalletColorBySlug(wallet.designTag ?? wallet.slug) || "#727cf5",
+      )
+    : ["#727cf5"];
 
-    if (selectedWallet === "All") {
-      return networth || 0;
-    } else {
-      const wallet = series[0];
-      if (!wallet) return 0;
-
-      if (wallet.slug === "cash") {
-        return wallet.balance.total;
-      }
-
-      return (
-        wallet.balance.total + (walletData[wallet.slug]?.totalProfitLoss || 0)
-      );
-    }
+  const formatValue = (value) => {
+    return formatCurrency(currency, Number(value) || 0);
   };
 
-  const chartColors =
-    series?.length > 0
-      ? series.map(
-          (wallet) =>
-            getWalletColorBySlug(wallet.designTag ?? wallet.slug) || "#727cf5",
-        )
-      : ["#727cf5"];
-
-  var options = {
+  const options = {
     labels: getChartLabels(),
     chart: {
       type: "donut",
@@ -108,14 +111,7 @@ const PortfolioCharts = ({
               fontWeight: 500,
               offsetY: 5,
               formatter: function (val) {
-                const totalBalance = getTotalBalance();
-                if (totalBalance === 0) {
-                  return formatCurrency(currency, 0);
-                }
-                if (selectedWallet === "All") {
-                  return "$" + val;
-                }
-                return formatCurrency(currency, getTotalBalance());
+                return formatValue(val);
               },
             },
             total: {
@@ -127,8 +123,8 @@ const PortfolioCharts = ({
                   : capitalize(selectedWallet),
               color: "#9599ad",
               fontWeight: 500,
-              formatter: function (w) {
-                return formatCurrency(currency, getTotalBalance());
+              formatter: function () {
+                return formatValue(getTotalBalance());
               },
             },
           },

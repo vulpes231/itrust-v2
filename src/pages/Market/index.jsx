@@ -142,7 +142,7 @@ const BuySell = () => {
 
           {activeMarketTab === "asset" && !showTradeSection && (
             <Row className="px-3">
-              <Market />
+              <Market currency={user?.currency} />
             </Row>
           )}
 

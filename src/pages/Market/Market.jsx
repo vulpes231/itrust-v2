@@ -4,6 +4,7 @@ import { Card, CardBody, CardHeader, Col, Row } from "reactstrap";
 import TableContainer from "../../components/Common/TableContainer";
 import { Price, Pairs, HighPrice, LowPrice, MarketVolume } from "./MarketCol";
 import {
+  convertCurrency,
   formatCurrency,
   formatMarketCap,
   getAccessToken,
@@ -19,7 +20,7 @@ import {
 import { getUserInfo } from "../../services/user/user";
 import SuccessToast from "../../components/Common/SuccessToast";
 
-const Market = () => {
+const Market = ({ currency }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const [assetFilter, setAssetFilter] = useState("stock");
   const [sort, setSort] = useState("market_cap");
@@ -96,11 +97,51 @@ const Market = () => {
             : asset.name
           : "Unknown",
         img: asset?.imageUrl || "/default-coin.png",
-        price: formatCurrency(asset?.priceData?.current) || 0,
+        price:
+          formatCurrency(
+            convertCurrency(
+              asset?.priceData?.current,
+              {
+                symbol: "USD",
+                rate: 1,
+              },
+              currency,
+            ),
+            currency?.symbol,
+          ) || 0,
         symbol: asset?.symbol || "",
-        dailyHigh: formatCurrency(asset?.priceData?.dayHigh) || 0,
-        dailyLow: formatCurrency(asset?.priceData?.dayLow) || 0,
-        volume: formatMarketCap(asset?.priceData?.volume) || 0,
+        dailyHigh:
+          formatCurrency(
+            convertCurrency(
+              asset?.priceData?.dayHigh,
+              {
+                symbol: "USD",
+                rate: 1,
+              },
+              currency,
+            ),
+            currency?.symbol,
+          ) || 0,
+        dailyLow:
+          formatCurrency(
+            convertCurrency(
+              asset?.priceData?.dayLow,
+              {
+                symbol: "USD",
+                rate: 1,
+              },
+              currency,
+            ),
+            currency?.symbol,
+          ) || 0,
+        volume: formatMarketCap(
+          convertCurrency(
+            asset.priceData.volume,
+            { symbol: "USD", rate: 1 },
+            currency,
+          ),
+          currency?.symbol,
+        ),
         percentChange: asset?.priceData?.changePercent?.toFixed(2) || 0,
         percentageClass:
           (asset?.priceData?.changePercent || 0) > 0 ? "success" : "danger",

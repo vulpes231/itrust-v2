@@ -8,7 +8,7 @@ import numeral from "numeral";
 import { FaEllipsisVertical } from "react-icons/fa6";
 import ManagePosition from "../ManagePosition";
 
-const MarketStatus = ({ activeWallet, trades, accounts }) => {
+const MarketStatus = ({ activeWallet, trades, accounts, currency }) => {
   const [currentAccount, setCurrentAccount] = useState("all");
   const [showManageTradeModal, setShowManageTradeModal] = useState(null);
 
@@ -110,7 +110,7 @@ const MarketStatus = ({ activeWallet, trades, accounts }) => {
 
       quantity: Number(trade?.quantity) || 0,
 
-      avgPrice: formatCurrency(Number(trade?.amountInvested) || 0),
+      avgPrice: Number(trade?.amountInvested) || 0,
 
       currentValue: Number(trade?.currentValue) || 0,
 
@@ -189,7 +189,7 @@ const MarketStatus = ({ activeWallet, trades, accounts }) => {
         enableColumnFilter: false,
 
         cell: (cell) => {
-          return <AvgPrice {...cell} />;
+          return <AvgPrice cell={cell} currency={currency} />;
         },
       },
 
@@ -199,7 +199,7 @@ const MarketStatus = ({ activeWallet, trades, accounts }) => {
         enableColumnFilter: false,
 
         cell: (cell) => {
-          return <CurrentValue {...cell} />;
+          return <CurrentValue cell={cell} currency={currency} />;
         },
       },
 
@@ -218,7 +218,7 @@ const MarketStatus = ({ activeWallet, trades, accounts }) => {
 
           return (
             <div className="d-flex flex-column gap-1">
-              <span>{numeral(safeValue).format("$0,0.00")}</span>
+              <span> {formatCurrency(safeValue, currency?.symbol)}</span>
 
               <span
                 className={`fs-12 ${
@@ -250,7 +250,7 @@ const MarketStatus = ({ activeWallet, trades, accounts }) => {
 
           return (
             <div className="d-flex flex-column gap-1">
-              <span>{numeral(safeValue).format("$0,0.00")}</span>
+              <span> {formatCurrency(safeValue, currency?.symbol)}</span>
 
               <span
                 className={`fs-12 ${

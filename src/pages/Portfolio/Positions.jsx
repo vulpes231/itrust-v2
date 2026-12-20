@@ -16,7 +16,7 @@ import {
 } from "reactstrap";
 import PositionTab from "./PositionTab";
 
-const Positions = ({ accounts }) => {
+const Positions = ({ accounts, currency }) => {
   const tk = getAccessToken();
   const { data: positionData } = useQuery({
     queryKey: ["positionData"],
@@ -107,7 +107,13 @@ const Positions = ({ accounts }) => {
             {filteredPositions &&
               filteredPositions.length > 0 &&
               filteredPositions.map((pos) => {
-                return <PositionTab key={pos._id} position={pos} />;
+                return (
+                  <PositionTab
+                    key={pos._id}
+                    position={pos}
+                    currency={currency}
+                  />
+                );
               })}
             {filteredPositions && filteredPositions.length === 0 && (
               <Col className="py-4 text-muted d-flex align-items-center justify-content-center">

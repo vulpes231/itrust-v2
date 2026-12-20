@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Card, CardBody, CardHeader, Col, Input, Row } from "reactstrap";
 import TableContainer from "../../components/Common/TableContainer";
 import {
+  convertCurrency,
   formatCurrency,
   formatMarketCap,
   getAccessToken,
@@ -75,10 +76,10 @@ const OrderHistory = ({ currency }) => {
         }` || "Unknown",
       img: trade?.asset?.img || "/default-coin.png",
       account: trade?.wallet?.name || "/default-coin.png",
-      amount: numeral(trade?.execution?.amount).format("$0,0.00"),
+      amount: trade?.execution?.amount,
       quantity: parseFloat(trade?.execution?.quantity).toFixed(4),
       currentValue: trade?.performance?.currentValue,
-      unrealizedProfit: numeral(0).format("$0,0.00"),
+      unrealizedProfit: 0,
       realizedProfit: trade.performance?.totalReturn || 0,
       symbol: trade?.asset?.symbol,
       percentChange: trade.performance?.totalReturnPercent?.toFixed(2) || 0,
@@ -137,7 +138,11 @@ const OrderHistory = ({ currency }) => {
         accessorKey: "amount",
         enableColumnFilter: false,
         cell: (cell) => {
-          return <Amount {...cell} />;
+          const value = Number(cell.getValue()) || 0;
+
+          const converted = convertCurrency(value, currency, currency);
+
+          return <span>{formatCurrency(converted, currency?.symbol)}</span>;
         },
       },
       {
@@ -153,7 +158,11 @@ const OrderHistory = ({ currency }) => {
         accessorKey: "currentValue",
         enableColumnFilter: false,
         cell: (cell) => {
-          return <CurrentValue {...cell} />;
+          const value = Number(cell.getValue()) || 0;
+
+          const converted = convertCurrency(value, currency, currency);
+
+          return <span>{formatCurrency(converted, currency?.symbol)}</span>;
         },
       },
       {
@@ -165,6 +174,7 @@ const OrderHistory = ({ currency }) => {
             <UnrealizedPL
               value={cell.getValue()}
               percent={cell.row.original.unrealizedPercentChange}
+              currency={currency}
             />
           );
         },
@@ -179,6 +189,7 @@ const OrderHistory = ({ currency }) => {
               value={cell.getValue()}
               percent={cell.row.original.percentChange}
               cell={cell}
+              currency={currency}
             />
           );
         },

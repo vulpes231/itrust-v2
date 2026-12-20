@@ -1,5 +1,5 @@
 import React from "react";
-import { formatCurrency } from "../../constants";
+import { convertCurrency, formatCurrency } from "../../constants";
 import { format } from "date-fns";
 import { capitalize } from "lodash";
 import numeral from "numeral";
@@ -41,19 +41,19 @@ const OrderType = (cell) => {
   );
 };
 
-const AvgPrice = (cell) => {
+const AvgPrice = ({ cell, currency }) => {
   return (
     <React.Fragment>
       {" "}
-      {numeral(cell.getValue()).format("$0,0.00")}
+      {formatCurrency(cell.getValue(), currency?.symbol)}
     </React.Fragment>
   );
 };
 
-const CurrentValue = (cell) => {
+const CurrentValue = ({ cell, currency }) => {
   return (
     <React.Fragment>
-      {numeral(cell.getValue()).format("$0,0.00")}
+      {formatCurrency(cell.getValue(), currency?.symbol)}
     </React.Fragment>
   );
 };

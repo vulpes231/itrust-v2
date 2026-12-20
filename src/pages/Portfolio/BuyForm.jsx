@@ -13,7 +13,11 @@ import {
   Spinner,
 } from "reactstrap";
 
-import { formatCurrency, getAccessToken } from "../../constants";
+import {
+  convertCurrency,
+  formatCurrency,
+  getAccessToken,
+} from "../../constants";
 import { useFormik } from "formik";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import numeral from "numeral";
@@ -289,6 +293,11 @@ const BuyForm = ({
         selectedAsset?.priceData?.current ?? selectedAsset?.currentPrice ?? 0,
       );
 
+  const convertedPrice = convertCurrency(
+    currentPrice,
+    { symbol: "USD", rate: 1 },
+    currency,
+  );
   // --------------------------------------------------
   // Position Value
   // --------------------------------------------------
@@ -451,11 +460,11 @@ const BuyForm = ({
 
     if (
       amount > 0 &&
-      currentPrice > 0 &&
+      convertedPrice > 0 &&
       Number.isFinite(amount) &&
       (isCloseShort ? selectedTrade : selectedAsset)
     ) {
-      setQty(amount / currentPrice);
+      setQty(amount / convertedPrice);
     } else {
       setQty(0);
     }
@@ -464,7 +473,7 @@ const BuyForm = ({
     selectedTrade,
     selectedAsset,
     validation.values.amount,
-    currentPrice,
+    convertedPrice,
   ]);
 
   // --------------------------------------------------
@@ -648,7 +657,14 @@ const BuyForm = ({
 
                       {asset.currentPrice && (
                         <small className="text-muted">
-                          ${formatCurrency(asset.currentPrice)}
+                          {formatCurrency(
+                            convertCurrency(
+                              asset.currentPrice,
+                              { symbol: "USD", rate: 1 },
+                              currency,
+                            ),
+                            currency?.symbol,
+                          )}
                         </small>
                       )}
                     </DropdownItem>
@@ -696,7 +712,7 @@ const BuyForm = ({
 
                 <Col className="d-flex flex-column align-items-end">
                   <h5 className="fs-15 fw-semibold">
-                    {formatter.format(currentPrice)}
+                    {formatCurrency(convertedPrice, currency?.symbol)}
                   </h5>
                 </Col>
               </Row>
@@ -976,7 +992,9 @@ const BuyForm = ({
             </div>
 
             <div className="flex-shrink-0">
-              <h6 className="mb-0">{formatter.format(currentPrice || 0)}</h6>
+              <h6 className="mb-0">
+                {formatCurrency(convertedPrice, currency?.symbol)}
+              </h6>
             </div>
           </div>
 

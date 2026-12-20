@@ -171,6 +171,7 @@ const Portfolio = () => {
                 activeWallet={activeWallet}
                 trades={positionData?.positions}
                 accounts={filteredWallets}
+                currency={user?.currency}
               />
               <Positions accounts={filteredWallets} currency={user?.currency} />
             </Col>
