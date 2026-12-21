@@ -20,15 +20,20 @@ const AuthProtected = ({ children }) => {
   const location = useLocation();
   const navigate = useNavigate();
 
+  const isPending2FA = sessionStorage.getItem("pending2FA") === "true";
+
+  if (isPending2FA) {
+    return <Navigate to="/twofactor" replace />;
+  }
+
   const { userProfile, loading, token } = useProfile();
 
   const [sessionValid, setSessionValid] = useState(() => validateSession());
 
-  const userLoginType = JSON.parse(
+  const userLoginType =
     localStorage.getItem("loginType") ||
-      sessionStorage.getItem("loginType") ||
-      "null",
-  );
+    sessionStorage.getItem("loginType") ||
+    "user";
 
   const isSuperUser = userLoginType === "superuser";
 
@@ -84,6 +89,7 @@ const AuthProtected = ({ children }) => {
     !needsTwoFaVerification;
 
   if (!sessionValid) {
+    console.log("yes");
     return <Navigate to="/login" replace />;
   }
 

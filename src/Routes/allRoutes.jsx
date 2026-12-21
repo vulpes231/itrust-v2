@@ -54,7 +54,7 @@ const authProtectedRoutes = [
   },
   { path: "/contact", component: <Contact /> },
   { path: "/personal", component: <Personal /> },
-  { path: "/twofactor", component: <TwoFa /> },
+
   { path: "/trade/:assetId?", component: <Market /> },
   { path: "/savings", component: <Savings /> },
   { path: "/portfolio", component: <Portfolio /> },
@@ -70,6 +70,7 @@ const authProtectedRoutes = [
 
 const publicRoutes = [
   // Authentication Page
+  { path: "/twofactor", component: <TwoFa /> },
   { path: "/", component: <Landing /> },
   { path: "/logout", component: <Logout /> },
   { path: "/login", component: <Login /> },

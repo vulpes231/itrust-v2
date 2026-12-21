@@ -37,17 +37,30 @@ axios.interceptors.response.use(
   (response) => {
     return response.data ? response.data : response;
   },
+
   (error) => {
     const status = error.response?.status;
     const url = error.config?.url || "";
+
+    const isPending2FA = sessionStorage.getItem("pending2FA") === "true";
 
     let message;
 
     switch (status) {
       case 401: {
-        const isAuthRoute = ["/signin", "/login", "/code/auth"].some((route) =>
-          url.includes(route),
-        );
+        if (isPending2FA) {
+          message =
+            error.response?.data?.message ||
+            "Invalid or expired verification session";
+          break;
+        }
+
+        const isAuthRoute = [
+          "/signin",
+          "/login",
+          "/code/auth",
+          "/twofactor",
+        ].some((route) => url.includes(route));
 
         if (!isAuthRoute) {
           clearAuthStorage();

@@ -8,6 +8,8 @@ import { getAccessToken } from "../constants";
 const Navdata = () => {
   const token = getAccessToken();
 
+  // console.log(token);
+
   const { data: user } = useQuery({
     queryFn: getUserInfo,
     queryKey: ["user"],
@@ -155,7 +157,7 @@ const Navdata = () => {
     },
   ];
 
-  const loginType = JSON.parse(localStorage.getItem("loginType"));
+  const loginType = localStorage.getItem("loginType");
 
   const isSuperUser = loginType === "superuser";
 
