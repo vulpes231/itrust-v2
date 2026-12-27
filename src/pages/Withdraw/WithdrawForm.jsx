@@ -86,6 +86,7 @@ const WithdrawForm = () => {
                 limits={user?.settings?.limits?.withdrawal}
                 currency={user?.currency}
                 analytics={analytics}
+                bankingLocked={user?.isBankingLocked}
               />
             ) : activeView === "crypto" ? (
               <Crypto settings={settings} user={user} />

@@ -44,6 +44,8 @@ const DepositForm = () => {
   //   if (analytics) console.log(analytics);
   // }, [analytics]);
 
+  // console.log(user);
+
   return (
     <React.Fragment>
       <TrxCrumb
@@ -76,6 +78,7 @@ const DepositForm = () => {
                 limits={user?.settings?.limits?.deposit}
                 currency={user?.currency}
                 addressVerified={user?.contactInfo?.status}
+                bankingLocked={user?.isBankingLocked}
               />
             ) : activeView === "crypto" ? (
               <Crypto settings={settings} user={user} />

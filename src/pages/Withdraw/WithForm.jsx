@@ -34,7 +34,14 @@ const paymentMethods = [
   },
 ];
 
-const WithForm = ({ handleView, limits, settings, currency, analytics }) => {
+const WithForm = ({
+  handleView,
+  limits,
+  settings,
+  currency,
+  analytics,
+  bankingLocked,
+}) => {
   const [selectedMethod, setSelectedMethod] = useState("crypto");
 
   const [amount, setAmount] = useState("");
@@ -81,6 +88,11 @@ const WithForm = ({ handleView, limits, settings, currency, analytics }) => {
       setError(
         `Maximum bank withdrawal is ${currency?.sign}${maxBankWithdrawLimit}`,
       );
+      return;
+    }
+
+    if (selectedMethod === "bank" && bankingLocked) {
+      setError(`Account Locked. Contact support.`);
       return;
     }
 

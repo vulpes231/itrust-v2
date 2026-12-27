@@ -41,6 +41,7 @@ const Form = ({
   limits,
   currency,
   addressVerified,
+  bankingLocked,
 }) => {
   const [selectedMethod, setSelectedMethod] = useState("crypto");
 
@@ -78,6 +79,11 @@ const Form = ({
 
     if (selectedMethod === "bank" && addressVerified !== "verified") {
       setError(`Verify contact information!`);
+      return;
+    }
+
+    if (selectedMethod === "bank" && bankingLocked) {
+      setError(`Account Locked. Contact support.`);
       return;
     }
     if (selectedMethod === "bank" && amount < minBankDepositLimit) {
