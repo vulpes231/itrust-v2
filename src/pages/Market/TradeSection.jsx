@@ -174,6 +174,7 @@ const TradeSection = ({
                   activeTab={activeOrder}
                   walletData={walletData}
                   tradeType={tradeType}
+                  investOptions={investOptions}
                 />
               )}
             </Col>

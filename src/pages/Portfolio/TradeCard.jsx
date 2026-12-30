@@ -147,6 +147,7 @@ const TradeCard = ({
               activeTab={activeTab}
               walletData={walletData}
               currency={currency}
+              investOptions={investOptions}
             />
           </TabPane>
         </TabContent>

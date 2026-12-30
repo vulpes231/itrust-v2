@@ -27,7 +27,13 @@ import { closePosition, openShortPosition } from "../../services/user/trade";
 import { getUserPositions } from "../../services/user/position";
 import { getAssetInfo, searchAsset } from "../../services/asset/asset";
 
-const SellForm = ({ tradeType, wallets, activeTab, currency }) => {
+const SellForm = ({
+  tradeType,
+  wallets,
+  activeTab,
+  currency,
+  investOptions,
+}) => {
   const [sellMode, setSellMode] = useState("closeLong");
 
   const [qty, setQty] = useState(0);
@@ -476,6 +482,10 @@ const SellForm = ({ tradeType, wallets, activeTab, currency }) => {
   const transactionFee = enteredAmount * 0.0005;
 
   const shortPower = selectedAcct?.balance?.available || 0;
+  const boostedPower = shortPower * (selectedAcct?.maxLeverage || 1);
+
+  const buyShortPower =
+    investOptions && executionType === "leverage" ? boostedPower : shortPower;
 
   // --------------------------------------------------
   // Render
@@ -561,7 +571,7 @@ const SellForm = ({ tradeType, wallets, activeTab, currency }) => {
         {isOpenShort && selectedAcct && (
           <div className="mt-2 text-muted">
             Available Balance: {currency?.sign}
-            {numeral(shortPower).format("0,0.00")}
+            {numeral(buyShortPower).format("0,0.00")}
           </div>
         )}
       </Col>

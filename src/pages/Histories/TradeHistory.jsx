@@ -129,6 +129,23 @@ const TradeHistory = ({ trades }) => {
           return <CurrentValue {...cell} />;
         },
       },
+
+      {
+        header: "Leverage",
+        accessorKey: "execution.leverage",
+        enableColumnFilter: false,
+        cell: (cell) => {
+          const trade = cell.row.original;
+
+          return (
+            <span>
+              {trade.executionType === "leverage"
+                ? `${trade.execution?.leverage || 1}x`
+                : "-"}
+            </span>
+          );
+        },
+      },
       {
         header: "Unrealized P&L",
         accessorKey: "unrealizedProfit",

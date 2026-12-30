@@ -80,6 +80,7 @@ const OrderHistory = ({ currency }) => {
       quantity: parseFloat(trade?.execution?.quantity).toFixed(4),
       currentValue: trade?.performance?.currentValue,
       unrealizedProfit: 0,
+      executionType: trade.executionType,
       realizedProfit: trade.performance?.totalReturn || 0,
       symbol: trade?.asset?.symbol,
       percentChange: trade.performance?.totalReturnPercent?.toFixed(2) || 0,
@@ -92,6 +93,8 @@ const OrderHistory = ({ currency }) => {
           : "ri-arrow-down-line",
     }));
   }, [filteredTrades]);
+
+  // console.log(transformedData);
 
   const columns = useMemo(
     () => [
@@ -163,6 +166,23 @@ const OrderHistory = ({ currency }) => {
           const converted = convertCurrency(value, currency, currency);
 
           return <span>{formatCurrency(converted, currency?.symbol)}</span>;
+        },
+      },
+
+      {
+        header: "Leverage",
+        accessorKey: "execution.leverage",
+        enableColumnFilter: false,
+        cell: (cell) => {
+          const trade = cell.row.original;
+
+          return (
+            <span>
+              {trade.executionType === "leverage"
+                ? `${trade.execution?.leverage || 1}x`
+                : "-"}
+            </span>
+          );
         },
       },
       {

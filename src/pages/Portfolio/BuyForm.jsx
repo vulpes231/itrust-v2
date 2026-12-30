@@ -494,7 +494,8 @@ const BuyForm = ({
 
   const boostedPower = normalPower * (selectedAcct?.maxLeverage || 1);
 
-  const buyPower = investOptions?.margin ? boostedPower : normalPower;
+  const buyPower =
+    investOptions && executionType === "leverage" ? boostedPower : normalPower;
 
   const calculateAmount = (fraction, account) => {
     if (!account) return;
