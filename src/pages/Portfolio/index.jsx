@@ -141,6 +141,8 @@ const Portfolio = () => {
     wallets.length > 0 &&
     wallets.find((wall) => wall.slug === "cash");
 
+  // user.investmentInfo
+
   return (
     <React.Fragment>
       <div className="page-content">
@@ -180,7 +182,7 @@ const Portfolio = () => {
                 walletData={walletData}
                 tradingAccounts={tradingAccounts}
                 currency={user?.currency}
-                investOptions={user?.investmentInfo}
+                investOptions={user?.investmentInfo?.margin}
               />
               <AssetGraph
                 count={positionData?.positions?.length}
