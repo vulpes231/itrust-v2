@@ -515,29 +515,16 @@ const BuyForm = ({
       {/* Operation Mode */}
 
       <Col className="mb-3">
-        <Label className="form-label">Buy Operation</Label>
+        <Label className="form-label">Position Type</Label>
 
-        <div className="d-flex gap-2">
-          <button
-            type="button"
-            className={`btn w-50 ${
-              !isCloseShort ? "btn-success" : "btn-outline-success"
-            }`}
-            onClick={() => handleModeChange("openLong")}
-          >
-            Open Long
-          </button>
-
-          <button
-            type="button"
-            className={`btn w-50 ${
-              isCloseShort ? "btn-success" : "btn-outline-success"
-            }`}
-            onClick={() => handleModeChange("closeShort")}
-          >
-            Close Short
-          </button>
-        </div>
+        <Input
+          type="select"
+          value={isCloseShort ? "closeShort" : "openLong"}
+          onChange={(e) => handleModeChange(e.target.value)}
+        >
+          <option value="openLong">Open Long</option>
+          <option value="closeShort">Close Short</option>
+        </Input>
 
         <small className="text-muted d-block mt-2">
           {isCloseShort

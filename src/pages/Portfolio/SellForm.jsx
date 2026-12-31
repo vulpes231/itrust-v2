@@ -496,29 +496,16 @@ const SellForm = ({
       {/* Operation mode */}
 
       <Col className="mb-3">
-        <Label className="form-label">Sell Operation</Label>
+        <Label className="form-label">Position Type</Label>
 
-        <div className="d-flex gap-2">
-          <button
-            type="button"
-            className={`btn w-50 ${
-              !isOpenShort ? "btn-danger" : "btn-outline-danger"
-            }`}
-            onClick={() => handleModeChange("closeLong")}
-          >
-            Close Long
-          </button>
-
-          <button
-            type="button"
-            className={`btn w-50 ${
-              isOpenShort ? "btn-danger" : "btn-outline-danger"
-            }`}
-            onClick={() => handleModeChange("openShort")}
-          >
-            Open Short
-          </button>
-        </div>
+        <Input
+          type="select"
+          value={isOpenShort ? "openShort" : "closeLong"}
+          onChange={(e) => handleModeChange(e.target.value)}
+        >
+          <option value="closeLong">Close Long</option>
+          <option value="openShort">Open Short</option>
+        </Input>
 
         <small className="text-muted d-block mt-2">
           {isOpenShort
